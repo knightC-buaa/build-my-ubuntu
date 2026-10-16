@@ -18,6 +18,10 @@
 
 > 原则:每个事实只在一处维护,其他文档**引用**而不复制(见 `~/.claude/CLAUDE.md` 的 SSOT 规则)。
 
+> **本仓库的提交习惯(2026-10-17)**:commit 与 push **同步进行** —— 提交后立刻推到 gitee,不再逐次确认。
+> 机械兜底是 `.git/hooks/post-commit`(自动 push;它**不在版本控制里,重新 clone 后要重建**);
+> 单次跳过 `git commit --no-verify`,彻底停用就删掉该文件。偏好背景见 memory `commit-and-push-together`。
+
 > **文件名的数字前缀 = 该文档主题在对话中首次产生的时间顺序**(`0` 最早),按各会话 transcript 的时间戳排定;
 > `99-` 固定留给 TODO(入口),`README.md` 不编号。首次写入时间见 §「文档诞生顺序」。
 >
