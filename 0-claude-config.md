@@ -1,0 +1,131 @@
+# 在 Linux 上重建与 Windows 一致的 Claude Code 配置
+
+> **状态:已完成(2026-10-12)。** 曾挂起的两项 —— 免密 sudo 安装、插件安装(当时在等代理)—— **均已收尾**。
+> 当前待办见 [99-TODO.md](99-TODO.md)。
+>
+> 本文是**执行记录**,留的是「为什么这么搬」和当时的核实结果。`~/.claude` 的**现状以实际文件为准**。
+
+---
+
+## 背景
+
+用户把 Windows 用户目录(只读挂载于 `/run/media/archer/74EEAF42EEAEFC0C/Users/Administrator`)下的 `.claude` 与 `.claude.json` 直接拷进了 `~`。拷贝有两个问题:
+
+1. **双层嵌套** —— 整个 Windows `.claude` 落在 `~/.claude/.claude/`(244 MB),真正的 `~/.claude/` 里只有一层由当前会话生成的 Linux 壳。于是有两份 `settings.json`、两套 `projects/`。
+2. **Windows 专有内容原样混入** —— `settings.json` 的 hook 指向 `bash.exe` / `powershell.exe`;`plugins/*.json` 写死 `C:\` 安装路径;`skills/` 下 15 条软链指向 `./../../../../Users/Administrator/.agents/skills/`(在 Linux 上解析为不存在的 `/home/Users/...`,全是断链);`debug/latest` 也是断的。
+
+**目标**:产出一套 Linux 原生、组织干净、与 Windows 侧功能对齐的配置。
+
+## 已确认的决策
+
+| 议题 | 决定 |
+|---|---|
+| 插件(223 MB) | **重新安装**,不搬 Windows 检出 |
+| Windows 侧 6 个项目的记忆与对话历史 | **都不迁** |
+| 项目在 Linux 的根目录 | **暂不定**,本次只搭配置本体 |
+| hooks | **移植成 Linux 版**;音频从 Windows 脚本定位后复制过来 |
+| 自动更新 | **每次启动会话更新一次**,配**免密 sudo** |
+| DeepSeek 令牌 | **原样内联保留**在 `settings.json` |
+
+## 关键事实(执行当时的核实结果)
+
+| 项 | 事实 |
+|---|---|
+| Linux Claude Code | `2.1.296`,npm 全局装于 `/usr/local/lib/node_modules/@anthropic-ai/claude-code`,由 `/usr/local/bin/claude` 软链到包内 `bin/claude.exe` |
+| 权限 | `/usr/local` 属 root 不可写,`sudo` 需密码 → 更新脚本走免密 sudo(本机 sudo 实为 **`sudo-rs`**,见 [99-TODO.md](99-TODO.md) §四) |
+| 会话环境 | Wayland + GNOME,PipeWire active |
+| 可用播放器 | `pw-play`、`aplay`;**无** `paplay`/`ffplay`/`mpv` |
+| D 盘挂载点 | `/run/media/archer/4E5CA2D95CA2BB5B`(nvme0n1p4,只读) |
+| 音频资产 | `…/custom-claude-sounds/{notification,stop}/01–08.wav`,16 个文件 ≈ 2.2 MB |
+| 外部技能 | 真身在 `W/.agents/skills/`(15 技能 / 52 文件 / 508 KB),`.skill-lock.json` 记来源 |
+| 插件现状 | `superpowers@claude-plugins-official` 启用;`ecc@ecc` 禁用但保留 marketplace 登记 |
+
+> ⚠️ `settings.json` 里的 `ANTHROPIC_AUTH_TOKEN`(`sk-30a3d5b8…`)为明文。按决定原样保留,但建议在 DeepSeek 侧**轮换密钥**。
+
+## 路径映射(Windows → Linux)
+
+| Windows | Linux |
+|---|---|
+| `C:\Users\Administrator\.claude\` | `~/.claude/` |
+| `C:\Users\Administrator\.agents\` | `~/.agents/` |
+| `C:\Users\Administrator\scripts\crontab\update-claude-code.sh` | `~/.claude/scripts/update-claude-code.sh` |
+| `D:\…\doubao\custom-claude-sounds\` | `~/.claude/sounds/` |
+| `C:\Users\Administrator\.claude.json` | `~/.claude.json` |
+
+---
+
+## 执行步骤
+
+### 0. 安全网
+建 `build-my-ubuntu/{backup,audit}`;备份当前 `~/.claude/settings.json` 与 `~/.claude.json`。全程只读访问两个 Windows 挂载点。
+
+> 收尾时这两个目录已按你要求删除(原件在只读 Windows 盘上仍可取回)—— 见 [99-TODO.md](99-TODO.md) §五。
+
+### 1. 从嵌套树里取走需要的,其余全删
+整棵 `~/.claude/.claude/` 里**只取 `CLAUDE.md`** → `~/.claude/CLAUDE.md`(全局规则:SSOT 原则 + 9 条编码准则)。
+
+**明确丢弃**(用户决定):`commands/ds-max.md`、`commands/ds-normal.md`、`skills/luopan.md`、`skills/professor-synapse/`、`skills/professor-synapse-skill/`、`status-line.sh`、`stats-cache.json`。
+
+**删除**:`~/.claude/.claude/` 整棵(244 MB,含 223 MB 插件检出、91 MB `node_modules`、Windows `projects/`、断链、`history.jsonl`、`file-history/`、`session-data/`、`metrics/`、`daemon/*.key`);`~/.claude/backups/`;空壳 `~/.claude/plugins/`。
+
+**保留**:`~/.claude/projects/-home-archer-jobs/`、`~/.claude/history.jsonl`(Linux 原生)、`shell-snapshots/`、`sessions/`、`session-env/`。
+
+### 2. 补齐 `~/.agents/`(技能真身)
+`cp -r W/.agents ~/.agents`;在 `~/.claude/skills/` 下重建 15 条**绝对路径**软链指向 `~/.agents/skills/<name>`,消除原相对断链。逐个 `ls -L` 验证。
+
+### 3. 重写 `~/.claude/settings.json`
+保留 `env`(DeepSeek)/`model`/插件/权限开关;三条 hook 换成 Linux 版:
+
+| Hook | 新命令 |
+|---|---|
+| `SessionStart` | `bash ~/.claude/scripts/update-claude-code.sh`(async) |
+| `Notification` | `bash ~/.claude/scripts/play-random-sound.sh notification`(async) |
+| `Stop` | `bash ~/.claude/scripts/play-random-sound.sh stop`(async) |
+
+### 4. 移植两个 hook 脚本 + 音频
+音频:只拷 `notification/` 与 `stop/`(16 个 wav)到 `~/.claude/sounds/`,连 `README.md` 留档;跳过 2.3 GB 制作中间产物。
+
+`~/.claude/scripts/play-random-sound.sh` —— 复刻 `play-random-sound.ps1` 逻辑(扫 `sounds/<type>/*.wav` → 随机 → 后台播放),播放器优先 `pw-play`、回退 `aplay`;无文件时静默退出。
+
+`~/.claude/scripts/update-claude-code.sh` —— 以 Windows 版为骨架按 Linux 布局重写:日志 `~/.claude/logs/`、保留防并发锁、当前版本 `claude --version`、最新版本 `npm view @anthropic-ai/claude-code version`、不同则 `sudo -n npm install -g @anthropic-ai/claude-code`;**删掉** Windows 的"先重命名再复制"舞步;失败一律写日志后 `exit 0` 不阻塞会话。
+
+### 5. 重装插件
+```bash
+claude plugin marketplace add anthropics/claude-plugins-official
+claude plugin install superpowers@claude-plugins-official
+claude plugin marketplace add affaan-m/everything-claude-code
+claude plugin disable ecc@ecc
+```
+由 CLI 生成 `installed_plugins.json` / `known_marketplaces.json`,路径天然为 Linux。
+
+### 6. 清理 `~/.claude.json`
+删除 `projects` 下 19 个 Windows 路径键,保留 `/home/archer/jobs`;其余顶层键原样。用 `python3 -I` 落地,写回保持 `600`。
+
+### 7. 免密 sudo
+新增 `/etc/sudoers.d/claude-code-update`(`visudo -c -f` 校验):
+```
+archer ALL=(root) NOPASSWD: /usr/bin/npm install -g @anthropic-ai/claude-code
+```
+**风险**:`npm install -g` 以 root 执行安装脚本,此规则**实质等于给该命令完整 root 权限**,只是收窄了入口。更干净的做法是改用用户级 npm prefix(`npm config set prefix ~/.local`),本方案不采用。
+
+### 8. 收尾:权限与清理
+数据文件 `644`;脚本 `755`;`~/.claude.json` 与 `settings.json` `600`;删空目录残留;核对 settings 引用的每个路径真实存在。
+
+---
+
+## 验证
+
+1. **结构**:`~/.claude` 只有一层;`test ! -d ~/.claude/.claude` 通过;`du -sh` 从 245 MB 降到 <3 MB。
+2. **无 Windows 残留**:`grep -rIl 'C:\\Users\|C:/Users\|Administrator\|\.exe' ~/.claude --exclude-dir=projects` 无输出;CRLF 消失。
+3. **配置可解析**:`python3 -I -c "import json;...json.load(...)"` 无异常。
+4. **技能**:`ls -L ~/.claude/skills/` 全解析;`~/.agents/skills/` 15 个非空目录。
+5. **Hooks 实测**:两个播放脚本出声;更新脚本写日志且报告版本状态。
+6. **插件**:`claude plugin list` 显示 superpowers 启用、ecc 禁用。
+7. **端到端**:`cd ~/jobs && claude` 新会话 —— 全局 `CLAUDE.md` 生效、技能可枚举、`projects/-home-archer-jobs/` 完好。
+
+## 本次不做 / 待后续
+
+- 不迁 Windows 项目记忆与对话历史。
+- 不迁任何 Windows 项目源码;`~/code/` 根目录待定。
+- 不改动两个 Windows 挂载点。
+- `~/jobs/migration-kit/` 的双系统文档与本任务无关,保持原样。
