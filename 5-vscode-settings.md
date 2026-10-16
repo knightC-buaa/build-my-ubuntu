@@ -92,6 +92,12 @@ machineId 是**每台机器**独有的 —— 说明云端那份扩展列表是*
 `C_Cpp.clang_format_fallbackStyle`(长串)、`better-comments.tags`(6 条)、`doxdocgen.*`(工作用作者模板)、
 `remote.SSH.remotePlatform{centos-7, alma-10}`、`security.workspace.trust.untrustedFiles: open`、各类字号、`workbench.colorTheme: "Dark+"` 等。
 
+> **2026-10-17 补改**:`update.mode` 由迁移来的 `"start"` 改为 **`"manual"`**。
+> 起因:本机升级已改由 apt 每日自动执行(机制、落点、验证见 [2-install-software.md](2-install-software.md) §四「VS Code 自动更新」,SSOT 在那里),
+> 那就不必让它每次启动自查、再弹一个「可下载更新」**等你手点** —— 而手点下去走的是 `@vscode/sudo-prompt` 提权,正是本机最不稳的那条路。
+> `manual` 只是关掉自动检查,**手动入口保留**:需要时从「帮助 → 检查更新」自查。
+> 改完**未重启即生效**(实测日志):`update#ctor - manual checks only; automatic updates are disabled by user preference`。
+
 ### 另外三样
 | 项 | 处理 |
 |---|---|

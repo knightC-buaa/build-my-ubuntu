@@ -89,7 +89,7 @@ tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(�
 - `fd` / `bat` 在 Ubuntu 里叫 **`fdfind` / `batcat`**。已在 `~/.local/bin/` 建同名软链(`fd` / `bat`),新开终端即可用(`~/.profile` 本就把 `~/.local/bin` 加进 PATH)。
 - **`p7zip-full` 在 26.04 已被移除**(候选版本为空),改用 **`7zip`**。
 - docker 服务已 `enabled` + `active`;`archer` 已加入 docker 组,**已生效**(2026-10-13 重启后 `docker ps` 实测通过,无需 sudo)。
-- VS Code 走官方源 `packages.microsoft.com`(**直连可用,无需代理**),以后 `apt upgrade` 会自动跟随升级。
+- VS Code 走官方源 `packages.microsoft.com`(**直连可用,无需代理**)。**升级已交给 `unattended-upgrades` 每日自动执行**(2026-10-17 起,不必再手动 `apt upgrade`)—— 见 §四「VS Code 自动更新」。
 - **Rust 官方源极慢**(`static.rust-lang.org` 是 Fastly,3.5 分钟连 `rustup-init` 都没下完)。改用 **USTC 镜像** `RUSTUP_DIST_SERVER=https://mirrors.ustc.edu.cn/rust-static` 才装上。
 - 同时写了 **`~/.cargo/config.toml`** 指向 **rsproxy.cn** sparse 索引(已实测能拉包),否则国内 `cargo build` 会卡死。回滚:删掉该文件。
 - **腾讯系 `dldir1v6.qq.com` 直连不通**(微信/QQ 的下载域),必须挂代理。
@@ -191,6 +191,56 @@ tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(�
 > ② **`ufw` 装了、`systemctl is-active ufw` 也报 active,但 `ENABLED=no` 时规则一条没加载** ——
 > oneshot 单元跑过了就显示 active,**会骗人**。判断防火墙真伪要看 `ufw status` 或 `/etc/ufw/ufw.conf`。
 
+### VS Code 自动更新(交给 apt / `unattended-upgrades`)—— 2026-10-17
+
+起因:VS Code 一直停在 **1.141.0**,而源里已有 **1.141.2** —— 它根本没在自动更新。查下来**两条路都是断的**:
+
+| 机制 | 实测状态 |
+|---|---|
+| **系统包管理器** | `unattended-upgrades` 的 `Allowed-Origins` **只放行 Ubuntu 自己的源**(共 4 条:`Ubuntu:resolute` / `-security` 与 ESM 两条),**第三方源一律不碰** → 微软源一直不在名单里(仅"仓库挂着源",升级仍是等你手动 `apt upgrade`) |
+| **VS Code 内置更新器** | `settings.json` 里 `update.mode: "start"`。它自己的日志写得最直白:`update#ctor - startup checks only; automatic updates are disabled by user preference` —— 每次启动查一次,停在 `available for download`,**等你手点** |
+
+选型:**走 apt**。依据是微软官方 FAQ 对 Linux 的原话 —— 「仓库装对了的话,**由系统包管理器负责自动更新**」;
+且这条路以 **root 身份由 systemd timer 执行**,不经过本机不可靠的 `sudo-askpass`(见 [99-TODO.md](99-TODO.md) §四)。
+内置更新器在 Linux 上装 `.deb` 要走 `@vscode/sudo-prompt` 提权,正好踩在本机最不稳的那条路上。
+
+**落点**(只加一个文件,**不动** Ubuntu 自带的 `50unattended-upgrades`):
+
+| 文件 | 内容 |
+|---|---|
+| `/etc/apt/apt.conf.d/52unattended-upgrades-vscode` | 新建,0644 root:root。一条 `Unattended-Upgrade::Origins-Pattern`:`origin=code stable,label=code stable,site=packages.microsoft.com`(原文件注释里写了依据) |
+
+> 该源 `Release` 的元数据是 `Origin`/`Label` = `code stable`、`Suite`/`Codename` = `stable`、站点 `packages.microsoft.com`;
+> 三项都写上是把它**钉死**在这个源上(该站点本机只配了 `code` 一个仓库)。
+> 用 `Origins-Pattern` 而不改 `Allowed-Origins`:两者在 `get_allowed_origins()` 里取**并集**,
+> 另开文件就**不会**跟 Ubuntu 的 conffile 打架 —— 将来 dpkg 升级 `unattended-upgrades` 时不会弹「配置文件被本地改过」。
+
+**验证**(不问"应该能行",直接调 `unattended-upgrade` 自己的白名单解析与匹配函数,得到的就是它真实会做的判断):
+
+| 时刻 | `ver_in_allowed_origin(code, …)` |
+|---|---|
+| 改前 | `1.141.0` —— 不升(候选的 origin 被判 `False`) |
+| 改后 | **`1.141.2`** ✅(该 origin 命中 `True`) |
+
+`apt-config dump | grep -A2 Origins-Pattern` 确认第 5 条白名单已出现、且带空格的取值被原样解析;`apt-get -s upgrade` 里 `code` 已在待升列表。
+
+**生效时间**:由 `/usr/lib/apt/apt.systemd.daily` 驱动两个 timer —— `apt-daily.timer` 刷新包表(`06:00` + 随机 ≤1h)、
+`apt-daily-upgrade.timer` 执行安装(`06:00` / `18:00` + 随机 **≤12h**)。两者都带 `Persistent=true`,
+**开机时若已错过会补跑**,所以不必让机器整夜开着;代价是最坏滞后约半天到一天。
+
+之后这样确认它真的自己升了(`archer` 在 `adm` 组,日志可直接读):
+
+```bash
+apt-cache policy code                                              # 「候选」是否已追平「已安装」
+grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一次跑完,白名单里应多出第 5 条
+```
+
+**回滚**:`pkexec rm /etc/apt/apt.conf.d/52unattended-upgrades-vscode` —— 只撤这一条白名单,Ubuntu 自己的源不受影响。
+
+> ⚠️ **本次没有立刻升级**,机器上仍是 `1.141.0`,等 timer 自然升。
+> 想马上到位:`pkexec apt-get install --only-upgrade -y code`(会弹 polkit 密码框)。
+> VS Code 那边的 `update.mode` 也一并调了(见 [5-vscode-settings.md](5-vscode-settings.md) §四),免得它每次启动自查、弹一个"等你手点"的更新提示 —— 而那条路正好是本机不稳的提权路径。
+
 ### 批次 0 —— 地基(先装,后面全靠它)
 
 | 项目 | 来源 | 说明 |
@@ -208,7 +258,7 @@ tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(�
 
 | 项目 | 来源 | 说明 |
 |---|---|---|
-| **VS Code** | 官方 apt 源 `packages.microsoft.com/repos/code` | **必装**。官方 .deb 装完自动挂源,`apt upgrade` 就跟着升 |
+| **VS Code** | 官方 apt 源 `packages.microsoft.com/repos/code` | **必装**。官方 .deb 装完自动挂源;自动升级由 `unattended-upgrades` 负责 → §四「VS Code 自动更新」 |
 | Go | apt: `golang-go`(版本偏旧)→ 不够新再换官方 tarball | 系统层常用 |
 | Rust | **官方 `rustup`**(不走 apt,apt 的 rustc 太旧) | `sh.rustup.rs` |
 | Python / AI | apt: `python3-dev` `python3-venv` `python3-full`;`uv` 管环境;`pip install torch`(cu12x wheel) | 驱动已就绪,**PyTorch 直接用官方 wheel,不需要单独装 CUDA Toolkit** |
