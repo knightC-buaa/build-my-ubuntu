@@ -133,6 +133,8 @@ Vosk 处理器每次 `recognize_file()` 都会重新 `Model(path)`(上游 1.6.0 
 | 语音条(Voice Mode) | 加 `--socket=x11` 后正常定位,不再弹「X11 access needed」;唤醒后能接管麦克风,无 `Microphone is still busy` |
 | 沙盒宿主命令 | `flatpak-spawn --host echo` 返回 `HOST_OK` |
 | 沙盒访问 Ollama | `127.0.0.1:11434` 返回 `{"version":"0.40.6"}` |
+| 端到端延迟(2026-10-19 主观评价) | 唤醒约 **2 s**;语音转写 + 思考约 **5 s**。主因:Vosk 每次识别都重新加载 2 GB 大模型(实测 4.57 s),不是网络或 LLM 慢 |
+| 总体评价 | 用户认为「拉完了」:非用户友好型,需要大量自行配置调试;已移除登录自启 |
 
 > 启动日志里的 `LlamaCPPHandler.get_models() takes from 1 to 2 positional arguments but 3 were given` 是上游 1.6.0 遍历本地模型时的无害 bug,不影响 Ollama。
 
@@ -142,7 +144,7 @@ Vosk 处理器每次 `recognize_file()` 都会重新 `Model(path)`(上游 1.6.0 
 - 手动录音:`Ctrl+G`;语音模式:`Ctrl+I`。
 - 笔记默认目录:`~/文档/Newelle/notes/`。
 - Ollama 默认 5 分钟无请求后卸载模型(你选的默认值),下次请求会有约 1–2 s 加载。
-- 登录自启:`~/.config/autostart/io.github.qwersyk.Newelle.desktop`,命令 `flatpak run io.github.qwersyk.Newelle --mini`,延迟 5 秒(避开 Ollama 服务启动)。不想要就删掉该文件。
+- **登录自启已移除**(2026-10-19,按你的评价:配置调试成本高、唤醒约 2 s、转写+思考约 5 s)。原文件:`~/.config/autostart/io.github.qwersyk.Newelle.desktop`,命令 `flatpak run io.github.qwersyk.Newelle --mini`,延迟 5 秒。需要恢复时按原内容重建即可。
 - **未做**:GNOME 全局快捷键。需要的话可以再加(`--voice` 参数已确认存在)。
 - 只撤销 x11 权限:`flatpak override --user --nosocket=x11 io.github.qwersyk.Newelle`(语音条会重新弹「X11 access needed」)。
 - 回滚:
