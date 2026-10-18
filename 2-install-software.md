@@ -62,6 +62,7 @@
 | **2 输入法** | ✅ **完成**(2026-10-13 补做)—— ibus-rime + 雾凇拼音,见 §四 |
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
 | **3 暂缓** | 按你要求搁置(DBeaver / Bruno / KVM) |
+| **语音助手** | ✅ **完成**(2026-10-19)—— Newelle 1.6.0 + Ollama 0.40.6 + Qwen3.5 4B,见 [10-newelle.md](10-newelle.md) |
 | **AI 框架** | 待装 —— 环境已备好,PyTorch 见 §七 |
 
 **已装清单(实测版本):**
@@ -301,6 +302,12 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 | JetBrains Toolbox | 官方(若要走 IDEA) | 装 Java/Kotlin 全家桶 IDE |
 | Steam | 官方 deb / apt | 游戏 |
 | 打印机 | apt:`cups` `system-config-printer` | 接打印机 |
+
+---
+
+### 语音助手(Newelle + 本地 Ollama)
+
+见 [10-newelle.md](10-newelle.md)(SSOT)。
 
 ---
 

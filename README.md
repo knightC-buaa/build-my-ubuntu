@@ -15,6 +15,7 @@
 | [5-vscode-settings.md](5-vscode-settings.md) | VS Code:迁移 + 后续全部配置**记录** | **`~/.config/Code`、`~/.continue`、`use-*` 补全切换:来源、逐项适配、快捷键、AI 补全开关** |
 | [7-input-method.md](7-input-method.md) | 输入法配好**记录** | **为什么走 ibus-rime 而非 fcitx5、安装步骤、按键、回滚** |
 | [9-remote-access.md](9-remote-access.md) | 远程接入配好**记录** | **Tailscale + tmux 只读围观:选型、安装、只读机制、回滚** |
+| [10-newelle.md](10-newelle.md) | 语音助手配好**记录** | **Newelle + 本地 Ollama:选型、安装、Flatpak 权限、唤醒词变体、回滚** |
 
 > 原则:每个事实只在一处维护,其他文档**引用**而不复制(见 `~/.claude/CLAUDE.md` 的 SSOT 规则)。
 
@@ -60,6 +61,7 @@ GNOME + **Wayland** · `/` 201G + `/home` 94G(独立分区)· 与 Windows 11 双
 | **5** | 5-vscode-settings.md（原 `5-vscode-migration.md`） | **10-13 00:24** | `74736685` |
 | **7** | 7-input-method.md | 10-13 04:02 | `78a9a751` |
 | **9** | 9-remote-access.md（原草稿 `8-.md` / `Untitled.md`） | 10-14 23:48 | `285784fb` |
+| **10** | 10-newelle.md | 10-19 03:21 | `ac191824` |
 | **99** | 99-TODO.md | 10-12 08:15 | `ce98f1a2` |
 
 > **编号变更（2026-10-14）**：`6` 与 `8` 曾各自独立成文（`6-terminal-keys.md` 10-13 02:24 / `74736685`；
