@@ -74,7 +74,7 @@
 `cp -r W/.agents ~/.agents`;在 `~/.claude/skills/` 下重建 15 条**绝对路径**软链指向 `~/.agents/skills/<name>`,消除原相对断链。逐个 `ls -L` 验证。
 
 ### 3. 重写 `~/.claude/settings.json`
-保留 `env`(DeepSeek)/`model`/插件/权限开关;三条 hook 换成 Linux 版:
+保留 `env`(DeepSeek)/`model`/插件/权限开关(模型配置后于 2026-10-27 改为单源,见文末「后续调整」);三条 hook 换成 Linux 版:
 
 | Hook | 新命令 |
 |---|---|
@@ -122,6 +122,16 @@ archer ALL=(root) NOPASSWD: /usr/bin/npm install -g @anthropic-ai/claude-code
 5. **Hooks 实测**:两个播放脚本出声;更新脚本写日志且报告版本状态。
 6. **插件**:`claude plugin list` 显示 superpowers 启用、ecc 禁用。
 7. **端到端**:`cd ~/jobs && claude` 新会话 —— 全局 `CLAUDE.md` 生效、技能可枚举、`projects/-home-archer-jobs/` 完好。
+
+## 后续调整
+
+**2026-10-27 · 模型改为单源**
+
+`settings.json` 原先同时有顶层 `model` 与 `env.ANTHROPIC_MODEL`,两者取值不同;实测会话实际用的是 `env` 的值。已删除顶层 `model` 键,主模型只由 `env.ANTHROPIC_MODEL`(`deepseek-flash[1m]`)决定。`env.ANTHROPIC_DEFAULT_OPUS_MODEL` 仍映射 `deepseek-v4-pro[1m]`,只在 `/model opus` 或 agent/hook 显式指定 opus 时使用。
+
+**2026-10-27 · 全局 `CLAUDE.md` 措辞修正**
+
+第 2 条的事实源改为仓库根 `README.md`(本仓库没有 `docs/`);第 3 条明确项目级 `.claude/CLAUDE.md` 可覆盖全局 `~/.claude/CLAUDE.md`。规则正文以 `~/.claude/CLAUDE.md` 为准,此处只记改动点。
 
 ## 本次不做 / 待后续
 
