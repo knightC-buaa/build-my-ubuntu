@@ -59,7 +59,8 @@
 | **0 地基** | ✅ **完成**(36 个包) |
 | **1 开发** | ✅ **完成** —— VS Code / Go / Python / uv / Rust |
 | **2 办公** | ✅ **完成** —— WPS 12.1.2.28080 / Typora 0.11.18 / 微信 4.1.13.23 / PDF · 截图 · 剪贴板 · 播放器 |
-| **2 输入法** | ✅ **完成**(2026-10-13 补做)—— ibus-rime + 雾凇拼音,见 §四 |
+| **2 输入法** | ✅ **完成**(2026-10-13)—— ibus-rime + 雾凇拼音;**2026-10-27 已切到 fcitx5-rime**,见 §四「语音输入」 |
+| **语音输入** | ✅ **完成**(2026-10-27)—— fcitx5-rime + fcitx5-vinput,见 §四「语音输入」 |
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
 | **3 暂缓** | 按你要求搁置(DBeaver / Bruno / KVM) |
 | **语音助手** | ✅ **完成**(2026-10-19)—— Newelle 1.6.0 + Ollama 0.40.6 + Qwen3.5 4B,见 [10-newelle.md](10-newelle.md) |
@@ -80,7 +81,7 @@ code 1.141.0   go 1.26.0   python3 3.14.4   pip 25.1.1   httpie 3.2.4
 uv 0.13.0   rustc / cargo 1.99.0   rustup 1.29.1
 typora 0.11.18-1   wechat 4.1.13.23   wps-office 12.1.2.28080
 okular 25.12.3   pdfarranger 1.13.0   xournalpp 1.3.3   flameshot 13.3.0
-copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5-rime 5.1.13(装了,未启用)   ibus-rime 1.6.0(在用)
+copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5 5.1.19(在用)   fcitx5-vinput 2.4.2(在用)   fcitx5-rime 5.1.13(在用)   ibus-rime 1.6.0(历史,已停用)
 p-monitor 1.0.0(性能监控;上游无 release,自己编的 deb —— 见 §四「性能监控(p-monitor)」)
 tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(远程接入 —— 见 §四)
 ```
@@ -166,6 +167,21 @@ tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(�
 > **2026-10-12** 两条路探明,你决定先放着。
 > **2026-10-13 已配好** —— `ibus-rime 1.6.0-1` + `iDvel/rime-ice` 词库,GNOME 输入源里**与智能拼音并存**。
 > 走 ibus 的决定性理由(实测本机 im-config 的 Wayland 集成是失效的)、安装步骤、按键、回滚 → **[7-input-method.md](7-input-method.md)**。
+>
+> ⚠️ **2026-10-27 起主输入法已切到 fcitx5-rime + fcitx5-vinput**,ibus-rime 不再运行;7 号文档降为历史记录。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
+
+### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27
+
+| 包/组件 | 版本 | 来源 | 说明 |
+|---|---|---|---|
+| `fcitx5` | `5.1.19-1` | apt(原有) | 现在作为主输入法框架运行;自带 `ibusfrontend`,接管 GNOME Wayland 的 `org.freedesktop.IBus` |
+| `fcitx5-vinput` | `2.4.2-1` | GitHub Release `fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb` | 语音输入插件;sha256 与 GitHub Release API 的 `digest` 一致;依赖仅 `fcitx5`,包内无 maintainer script |
+| `fcitx5-rime` | `5.1.13-1` | apt(原有) | **当前唯一输入法**;复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
+| `fcitx5-chinese-addons` | `5.1.12-1` | apt(原有) | pinyin 回退方案,当前不启用 |
+| Vinput provider | `wetype-stream` 1.0.0 | vinput-registry | 微信输入法流式(非官方协议,无需 key);语音输出已本地转半角标点;长期建议换 `xfyun-stream` 等正式 API |
+| GNOME 扩展 `kimpanel@kde.org` | 92 | extensions.gnome.org | 输入法面板;已安装并启用(`ACTIVE`),重登录后已复验 |
+
+安装、切换、热键、provider 配置、备份与回滚 → **[11-voice-input.md](11-voice-input.md)**(本节只记"装了什么")。
 
 ### 远程接入(Tailscale + OpenSSH + tmux)—— 2026-10-14/15
 
@@ -275,7 +291,8 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 |---|---|---|
 | **WPS Office** | 官方 deb —— ⚠️ **必须用 Chrome 点官网下载按钮** | 版本 **12.1.2.28080**。直链对 wget/curl 一律 **403**(整站按客户端指纹拦截,换 UA/Referer/加不加代理都无效),只有真浏览器能过。细节见 §六 |
 | **Typora(旧版免费)** | **archive.org  Wayback 快照**(见 §六) | **0.11.18 = 最后一版免费**。官网直链已 **404**(主动下架,非被墙);域名本身也被 DNS 污染(`face:b00c`),须走代理。快照已核实 **200 OK / 70,282,052 字节** |
-| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎实为 `ibus-rime`** | 原计划 `fcitx5-rime`,2026-10-13 **改走 `ibus-rime`**(理由见 §四),词库落在 `~/.config/ibus/rime/`。词库质量比自带拼音高一档 → [7-input-method.md](7-input-method.md) |
+| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎实为 `ibus-rime`** | 原计划 `fcitx5-rime`,2026-10-13 **改走 `ibus-rime`**(理由见 §四),词库落在 `~/.config/ibus/rime/`。**2026-10-27 配置复制到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为唯一输入法使用** → [11-voice-input.md](11-voice-input.md) |
+| **fcitx5-vinput** | GitHub Release `ubuntu24.04_amd64.deb` | 2026-10-27 装;主输入法最终为 fcitx5-rime(复用 rime-ice),语音走微信输入法流式 → [11-voice-input.md](11-voice-input.md) |
 | **微信** | 官方 deb(`weixin.qq.com` Linux 版) | 官方原生版,非 Wine |
 | QQ | 官方 deb(`im.qq.com`) | ○ |
 | PDF | apt: `okular` `pdfarranger` `xournalpp` | xournalpp 用于手写批注 |

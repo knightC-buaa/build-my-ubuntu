@@ -1,6 +1,9 @@
-# 输入法:ibus-rime + 雾凇拼音
+# 输入法(历史):ibus-rime + 雾凇拼音
 
-> **状态:已配置(2026-10-13)。** 本文是**执行记录** —— 为什么选 ibus 而不是 fcitx5、怎么装的、怎么回滚。
+> ⚠️ **2026-10-27 起本文是历史记录。** 主输入法已从 ibus-rime 切到 fcitx5-rime(唯一输入法),rime-ice 配置已复制到 `~/.local/share/fcitx5/rime/`;当前状态、语音热键、备份与回滚见 [11-voice-input.md](11-voice-input.md)。
+> 旧内容保留,因为 `~/.config/ibus/rime/` 仍在,随时可按 11 号文档回滚。
+>
+> **状态(历史):已配置(2026-10-13)。** 本文是**执行记录** —— 为什么选 ibus 而不是 fcitx5、怎么装的、怎么回滚。
 > **装了哪些包、版本号**归 [2-install-software.md](2-install-software.md) §四(SSOT);**配置现状以 `~/.config/ibus/rime/` 与 `gsettings` 实际值为准。**
 
 ---

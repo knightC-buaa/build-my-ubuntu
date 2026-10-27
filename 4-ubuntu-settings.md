@@ -646,6 +646,8 @@ sudo reboot
 
 ### 6.6 F 行与 `Fn` 层的完整映射（2026-10-17 实测）
 
+> ⚠️ **2026-10-27 起输入法已切到 fcitx5-rime + fcitx5-vinput**（见 [11-voice-input.md](11-voice-input.md)）。本节里 `Fn+F5` / `Fn+F6` 与 ibus 的结论是**历史记录**：`Fn+F6` 发出的 `Ctrl+Space` 不再触发 fcitx5 中英切换；现在中英切换用左/右 Shift，标点默认半角。
+
 修复后，**不按 `Fn`** 直接按 F1–F12 就是标准功能键；下表是 **`Fn+` 那一层** —— 它仍是 `hid_apple` 的「多媒体优先」层，**映射本身一字未改**，只是退到了需要按 `Fn` 才够得着的位置。
 
 - **抓取条件**：`fnmode=2`；键盘处于 **Win 模式**（按过 `Fn+W`）；`stdbuf -oL wev -f wl_keyboard`；用户按 `Fn+F1` … `Fn+F12`，每键两次。

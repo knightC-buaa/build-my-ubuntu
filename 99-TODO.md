@@ -13,32 +13,13 @@
 | 2 | **搁置的软件** | DBeaver / Bruno / KVM+virt-manager —— 作用已标注,要用时再装 → [2-install-software.md](2-install-software.md) §批次 3 |
 | 3 | **PS1 覆盖了 VTE 的 133 标记**(可选) | `~/.archer.bashrc` 末尾的 `PS1=` 把 VTE 集成加的 `OSC 133;A/B/D`、`133;D;$?` 全冲掉了(实测 0 次)。**既有问题,非本次引入**;状态显示仍走 `vte.shell.postexec`,影响有限 → [4-ubuntu-settings.md](4-ubuntu-settings.md) §2.8 |
 
-> **2026-10-13 清理**:删掉 9 条已办完/不再挂账的待办 ——
-> ① **docker 组生效**(03:37 重启后实测 `docker ps` 正常);② 下载目录清理(834 MB 已清);
-> ③ 项目根目录(`~/code` 已确立);④⑤⑥ JDK/pwsh、Python 解释器、`.clang-format` 一致性;
-> ⑦ **输入法**(ibus-rime + 雾凇拼音 → [7-input-method.md](7-input-method.md),你已实测);
-> ⑧⑨ **PyTorch**、**迅雷扩展**。④⑤⑥⑧⑨ 都按你的话「用到时再说、也不麻烦」,不再挂在清单上
-> —— 装法分别留在 [2-install-software.md](2-install-software.md) §七 和 [1-chrome-migration.md](1-chrome-migration.md) §3。
+
 
 ---
 
 ## 二、已完成(2026-10-12 一天内完成)
 
-| 事项 | 结果 | 明细出处 |
-|---|---|---|
-| **装软件** | 批次 0 / 1 / 2 全部完成(地基 36 包 · 开发链 · 办公套件) | [2-install-software.md](2-install-software.md) §四 |
-| **翻墙代理** | FlClash 可用,`*:7890` 监听,系统代理 `manual` | 记忆 `clash-proxy-setup` |
-| **Chrome 迁移** | 155.0.8059.39;书签 326 条全量迁入;扩展 7/8 注册 | [1-chrome-migration.md](1-chrome-migration.md) |
-| **Claude 配置重建** | 从 Windows 移植后重建为 Linux 原生(含 15 技能、hook 脚本、音频) | [0-claude-config.md](0-claude-config.md) |
-| **Claude 插件** | `superpowers@claude-plugins-official` v6.4.1 启用;`ecc` 登记但禁用(与 Windows 一致) | — |
-| **VS Code 迁移** | settings(46 键,8 处适配)/ keybindings / 2 个 snippet / **33 个扩展全装**(+Pylance 依赖)| [5-vscode-settings.md](5-vscode-settings.md) |
-| **格式化链** | `clang-format` **21.1.8** 装好(走 pkexec);`~/code/.clang-format` 落位(按你指定取 Windows **2024-04-28 旧版**,md5 `3420cc2f…`);`C_Cpp.clang_format_fallbackStyle` 改由该文件**自动生成**,实测两者输出**字节一致** | [5-vscode-settings.md](5-vscode-settings.md) §九 |
-| **终端按键** | Ptyxis 与 **VS Code 集成终端**同语义:`Ctrl+C`=复制(**仅在有选中时**,无选中照旧中断)、`Ctrl+V`=粘贴;bash 里 `Ctrl+Z`=提示符处撤销、**程序运行时照旧挂起**(VS Code 终端自动继承)。`Ctrl+Shift+Z` 接挂起**不可行**(终端对两者送同一字节)。做法与 Windows Terminal 默认行为一致 | [4-ubuntu-settings.md](4-ubuntu-settings.md) |
-| **免密 sudo** | `/etc/sudoers.d/claude-code-update`(0440 root:root),精确匹配 npm 那一条命令 | 下方 §四 |
-| **bash 配置迁移** | 个人配置抽成 `~/.archer.bashrc`,由 `~/.bashrc` 末尾 source;Windows 专属段落已剔除 | [3-bash-config.md](3-bash-config.md) |
-| **夜间静音** | 25 min 息屏 + 80 min 挂起(S3 切断风扇供电,实测确认);另有 `never-sleep`/`normal-sleep` 长任务开关;休眠与 Linux 侧风扇调速均未做 | [4-ubuntu-settings.md](4-ubuntu-settings.md) |
-| **性能监控** | **p-monitor 1.0.0** —— 上游无 release,自己编的 deb;托盘 HDD/RAM/CPU/GPU 四行,5 秒刷新,开机自启。选它而非 CoreX(后者仅 Flatpak,约 2 GB)。上游 6 处缺陷已绕开,并修掉「幻影 `iGPU 1: n/a` 行」的 bug;编译期 30 个包已卸净 | [2-install-software.md](2-install-software.md) §四 |
-| **键盘 F 行**(2026-10-17) | A87 的 F1–F12 被内核 `hid_apple` 改写成多媒体键(F5 = 键盘背光),VS Code 里按 F5 起不了调试。改 `fnmode=2`(`/etc/modprobe.d/hid_apple.conf` + 重启)后 F1–F12 变回标准功能键,实测 VS Code F5 正常;代价是亮度/播放/音量退到 `Fn+`。F 行与 `Fn` 层的完整键码表在本节 | [4-ubuntu-settings.md](4-ubuntu-settings.md) §六 |
+
 
 ---
 
