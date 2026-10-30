@@ -25,7 +25,7 @@
 | 项目在 Linux 的根目录 | **暂不定**,本次只搭配置本体 |
 | hooks | **移植成 Linux 版**;音频从 Windows 脚本定位后复制过来 |
 | 自动更新 | **每次启动会话更新一次**,配**免密 sudo** |
-| DeepSeek 令牌 | **原样内联保留**在 `settings.json` |
+| DeepSeek 令牌 | 存于 GNOME 钥匙环,由 `apiKeyHelper` 读取(见「后续调整」) |
 
 ## 关键事实(执行当时的核实结果)
 
@@ -40,7 +40,7 @@
 | 外部技能 | 真身在 `W/.agents/skills/`(15 技能 / 52 文件 / 508 KB),`.skill-lock.json` 记来源 |
 | 插件现状 | `superpowers@claude-plugins-official` 启用;`ecc@ecc` 禁用但保留 marketplace 登记 |
 
-> ⚠️ `settings.json` 里的 `ANTHROPIC_AUTH_TOKEN`(`sk-30a3d5b8…`)为明文。按决定原样保留,但建议在 DeepSeek 侧**轮换密钥**。
+> `settings.json` 不含明文令牌;DeepSeek key 存于 GNOME 钥匙环,由 `apiKeyHelper` 读取,见「后续调整」的「凭证与安全配置」。
 
 ## 路径映射(Windows → Linux)
 
@@ -132,6 +132,33 @@ archer ALL=(root) NOPASSWD: /usr/bin/npm install -g @anthropic-ai/claude-code
 **2026-10-27 · 全局 `CLAUDE.md` 措辞修正**
 
 第 2 条的事实源改为仓库根 `README.md`(本仓库没有 `docs/`);第 3 条明确项目级 `.claude/CLAUDE.md` 可覆盖全局 `~/.claude/CLAUDE.md`。规则正文以 `~/.claude/CLAUDE.md` 为准,此处只记改动点。
+
+**2026-10-31 · 浏览器操作能力(MCP)**
+
+目标:让 Claude Code 直接操作 Chrome。本机请求走 DeepSeek 的 Anthropic 兼容端点(`settings.json` 的 `env`),官方 Chrome 扩展(`claude --chrome`,要求 Anthropic 官方订阅账号)未采用,改用 MCP。
+
+已配置为**用户级** MCP(实际配置见 `~/.claude.json`):
+
+```bash
+claude mcp add -s user chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --no-usage-statistics --no-performance-crux
+```
+
+- Google 官方 `chrome-devtools-mcp`,固定 `1.12.0`;关闭 Google 使用统计与 CrUX 的 URL 外发。
+- 启动**独立 Chrome 实例**,持久 profile 在 `~/.cache/chrome-devtools-mcp/chrome-profile`,与日常 Chrome 隔离;在该窗口登录一次即可保留登录态。
+- 要直接接管日常 Chrome(复用已登录会话):先在 `chrome://inspect/#remote-debugging` 开启远程调试(Chrome 144+),再给 MCP 命令加 `--autoConnect` 并重开会话。注意随机网页内容可能诱导它操作已登录账号。
+- 更强的批量抓取/脚本化自动化可另装 Playwright MCP:`claude mcp add -s user playwright -- npx -y @playwright/mcp@latest --browser chrome`。
+- 验证(当日):`claude mcp list` 显示 Connected;新会话实测打开 `https://example.com` 并读到标题 `Example Domain`。
+
+**2026-10-31 · 凭证与安全配置(当前状态)**
+
+- **密钥**:DeepSeek key 存于 GNOME 钥匙环(schema `com.archer.ClaudeCode.DeepSeek`,属性 `service=deepseek-claude`、`account=archer`)。`settings.json` 不含明文令牌,顶层 `apiKeyHelper` 指向 `~/.claude/scripts/deepseek-key`。
+- **轮换**:运行 `~/.claude/scripts/set-deepseek-key` 写入新 key(getpass,不回显、不落盘、不进 shell history)。
+- **权限**:`~/.claude` 700 并递归 `go-rwx`;`settings.json`、`.claude.json` 600。
+- **自动更新**:`SessionStart` hook 运行 `~/.claude/scripts/update-claude-code.sh`;依赖免密 sudo 规则 `/etc/sudoers.d/claude-code-update`(`archer` 可免密执行 `npm install -g @anthropic-ai/claude-code`)。这是有意保留的便利性取舍,风险是用户可写脚本 + root npm。
+- **bypass 模式**:`skipDangerousModePermissionPrompt` 为 `true`;`--dangerously-skip-permissions` 可用且不再弹警告。若要禁用,加 `permissions.disableBypassPermissionsMode: "disable"`。
+- **旧副本**:`~/.claude/backups` 中原含 key 的备份与 `~/.claude/file-history` 已删除;5 个 transcript 与 2 个 VS Code History 仍含旧 key,轮换后失效,保留作为历史记录。
+- **验证**:新会话在 `ANTHROPIC_AUTH_TOKEN` 未设置时通过 `apiKeyHelper` 认证成功;Bash 工具环境中无该变量。
+- **待办**:在 DeepSeek 控制台轮换 key,然后运行 `set-deepseek-key`。
 
 ## 本次不做 / 待后续
 
