@@ -152,13 +152,20 @@ claude mcp add -s user chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --no
 **2026-10-31 · 凭证与安全配置(当前状态)**
 
 - **密钥**:DeepSeek key 存于 GNOME 钥匙环(schema `com.archer.ClaudeCode.DeepSeek`,属性 `service=deepseek-claude`、`account=archer`)。`settings.json` 不含明文令牌,顶层 `apiKeyHelper` 指向 `~/.claude/scripts/deepseek-key`。
-- **轮换**:运行 `~/.claude/scripts/set-deepseek-key` 写入新 key(getpass,不回显、不落盘、不进 shell history)。
+- **轮换**:DeepSeek 用 `~/.claude/scripts/set-deepseek-key`;GLM/MiMo 用 `set-provider-key glm|mimo`(getpass,不回显、不落盘、不进 shell history)。
 - **权限**:`~/.claude` 700 并递归 `go-rwx`;`settings.json`、`.claude.json` 600。
 - **自动更新**:`SessionStart` hook 运行 `~/.claude/scripts/update-claude-code.sh`;依赖免密 sudo 规则 `/etc/sudoers.d/claude-code-update`(`archer` 可免密执行 `npm install -g @anthropic-ai/claude-code`)。这是有意保留的便利性取舍,风险是用户可写脚本 + root npm。
 - **bypass 模式**:`skipDangerousModePermissionPrompt` 为 `true`;`--dangerously-skip-permissions` 可用且不再弹警告。若要禁用,加 `permissions.disableBypassPermissionsMode: "disable"`。
 - **旧副本**:`~/.claude/backups` 中原含 key 的备份与 `~/.claude/file-history` 已删除;5 个 transcript 与 2 个 VS Code History 仍含旧 key,轮换后失效,保留作为历史记录。
 - **验证**:新会话在 `ANTHROPIC_AUTH_TOKEN` 未设置时通过 `apiKeyHelper` 认证成功;Bash 工具环境中无该变量。
-- **待办**:在 DeepSeek 控制台轮换 key,然后运行 `set-deepseek-key`。
+
+**2026-10-31 · 多 Provider 切换(当前状态)**
+
+- 普通 `claude` 仍走 DeepSeek;`claude-glm` / `claude-mimo` 通过 `--settings` 加载 `~/.claude/providers/{glm,mimo}.json`,不修改主 `settings.json`。
+- 密钥存 GNOME 钥匙环:GLM `com.archer.ClaudeCode.GLM`、MiMo `com.archer.ClaudeCode.MiMo`;helper 为 `~/.claude/scripts/{glm,mimo}-key`,写入/轮换用 `set-provider-key glm|mimo`。
+- 模型:GLM 默认 `glm-5.3-flash[1m]`,`--model opus` → `glm-5.3[1m]`;MiMo 默认 `mimo-v2.6-flash[1m]`,`--model opus` → `mimo-v2.6-pro[1m]`;MiMo 默认关闭 thinking。
+- 启动器在 `~/.local/bin/claude-glm` / `claude-mimo`;三类会话可同时运行。
+- 验证:四组 `--no-session-persistence` 探测均返回 `OK`,`modelUsage` 分别为上述四个模型。
 
 ## 本次不做 / 待后续
 
