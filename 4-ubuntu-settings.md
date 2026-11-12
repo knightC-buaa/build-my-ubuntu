@@ -20,7 +20,7 @@
 | 终端：复制 / 粘贴 | `Ctrl+C` **有选中=复制、无选中=中断**；`Ctrl+V`=粘贴 | §二 |
 | 终端：撤销 / 挂起 | **提示符处** `Ctrl+Z`=撤销；**程序运行时**照旧挂起 | §2.3 |
 | VS Code 集成终端 | 与 Ptyxis 同一套语义 | §2.10 |
-| 开机 | 自动拉起 Chrome / VS Code / Ptyxis / 微信 / MarkText（错峰 8s、20s） | §三 |
+| 开机 | 自动拉起 Chrome / VS Code / Ptyxis / 微信 / MarkText（每 0.5s 拉起一个） | §三 |
 | F 行（不按 `Fn`） | 按 F1–F12 出**标准功能键**；亮度/播放/音量退到 `Fn+` | §六 `fnmode=2` |
 | `Fn+F1`–`Fn+F12` | 苹果键位：亮度 / Exposé / Launchpad / 切输入源 / 中英 / 播放 / 音量 | §6.6 |
 | 风扇 | Linux 侧读不到也改不了 —— 用「挂起」绕过 | §四（存档备查） |
@@ -335,7 +335,7 @@ VS Code 自带键绑定实测（解自 `/usr/share/code/.../workbench.desktop.ma
 | 路径 | 作用 |
 |---|---|
 | `~/.config/autostart/autostart-dev-apps.desktop` | 开机条目。**开关就是它** —— 删掉/改名即停 |
-| `~/.local/bin/autostart-dev-apps.sh` | 干活的脚本（含两档 `sleep` 错峰） |
+| `~/.local/bin/autostart-dev-apps.sh` | 干活的脚本（每 0.5s 拉起一个应用） |
 
 > 按 SSOT 规则第 1 条，**脚本正文不在此粘贴** —— 以实际文件为准。
 
@@ -347,7 +347,7 @@ VS Code 自带键绑定实测（解自 `/usr/share/code/.../workbench.desktop.ma
 | 微信 | `wechat` | 它自己 | — |
 | MarkText | `marktext` | — | — |
 
-- **错峰**：第 1 档 8 秒拉 Chrome / VS Code / Ptyxis，第 2 档再 12 秒拉微信 / MarkText。目的是别在登录那一瞬 5 个冷启动一起抢 CPU。
+- **错峰**：脚本启动后每 0.5 秒拉起一个（Chrome → VS Code → Ptyxis → 微信 → MarkText），5 个共约 2.5 秒。目的是别让 5 个冷启动在同一瞬间一起抢 CPU。
 - **关机那一半不需要做任何事** —— 应用自己就会存状态，所以既没有「关机时保存」这个动作，也不用去碰关机流程。
 - **Chrome 的「最大化」是它自己记住的状态**，不是脚本能决定的 —— 你哪天把它还原成小窗再关机，下次就是小窗回来。
 - **「上次开着哪几个」不成立**：脚本是固定清单，你昨天特意关掉的 Chrome，今天开机照样会自己回来。
@@ -388,7 +388,7 @@ rm ~/.config/autostart/autostart-dev-apps.desktop   # 停用整条自启
 |---|---|---|
 | 条目 → 脚本 这条管线能跑通 | 临时造一个只写标记文件的条目，`daemon-reload` 后手动 `start` 它生成的单元 | ✅ 标记文件按脚本里 `sleep` 的时长出现，验完已删 |
 | **开机时到底由谁拉起** | 查本次开机的 journal + `gnome-session-service` 的二进制字符串 | ✅ 是 **`gnome-session-service`**；systemd 那套单元本次开机**零启动** |
-| 错峰与顺序 | 替身命令 + `PATH` 覆盖，读调用时刻 | ✅ 8s / 20s 两档，顺序正确 |
+| 错峰与顺序 | 替身命令 + `PATH` 覆盖，读调用时刻 | ✅ 每 0.5s 拉起一个，顺序正确 |
 | 脚本用 `wait` 留在前台 | 同上，看脚本自己的退出时刻 | ✅ 活到最后一个替身退出才结束 |
 | 命令没装就跳过 | 全隔离 `PATH` 跑一遍 | ✅ 5 条都走 `skip` 分支并记了日志 |
 | 脚本日志进 journal | `journalctl --user -t autostart-dev-apps` | ✅ 逐条可见 |
