@@ -20,7 +20,7 @@
 | 终端：复制 / 粘贴 | `Ctrl+C` **有选中=复制、无选中=中断**；`Ctrl+V`=粘贴 | §二 |
 | 终端：撤销 / 挂起 | **提示符处** `Ctrl+Z`=撤销；**程序运行时**照旧挂起 | §2.3 |
 | VS Code 集成终端 | 与 Ptyxis 同一套语义 | §2.10 |
-| 开机 | 自动拉起 Chrome / VS Code / Ptyxis / 微信 / Typora（错峰 8s、20s） | §三 |
+| 开机 | 自动拉起 Chrome / VS Code / Ptyxis / 微信 / MarkText（错峰 8s、20s） | §三 |
 | F 行（不按 `Fn`） | 按 F1–F12 出**标准功能键**；亮度/播放/音量退到 `Fn+` | §六 `fnmode=2` |
 | `Fn+F1`–`Fn+F12` | 苹果键位：亮度 / Exposé / Launchpad / 切输入源 / 中英 / 播放 / 音量 | §6.6 |
 | 风扇 | Linux 侧读不到也改不了 —— 用「挂起」绕过 | §四（存档备查） |
@@ -345,9 +345,9 @@ VS Code 自带键绑定实测（解自 `/usr/share/code/.../workbench.desktop.ma
 | **VS Code** | `code` | **它自己**：`window.restoreWindows` 默认 `all` | 设置 `window.newWindowDimensions: "maximized"`（见 §3.6） |
 | 终端 | `ptyxis` | — | 不适用 |
 | 微信 | `wechat` | 它自己 | — |
-| Typora | `typora` | 它自己（近期文件） | — |
+| MarkText | `marktext` | — | — |
 
-- **错峰**：第 1 档 8 秒拉 Chrome / VS Code / Ptyxis，第 2 档再 12 秒拉微信 / Typora。目的是别在登录那一瞬 5 个冷启动一起抢 CPU。
+- **错峰**：第 1 档 8 秒拉 Chrome / VS Code / Ptyxis，第 2 档再 12 秒拉微信 / MarkText。目的是别在登录那一瞬 5 个冷启动一起抢 CPU。
 - **关机那一半不需要做任何事** —— 应用自己就会存状态，所以既没有「关机时保存」这个动作，也不用去碰关机流程。
 - **Chrome 的「最大化」是它自己记住的状态**，不是脚本能决定的 —— 你哪天把它还原成小窗再关机，下次就是小窗回来。
 - **「上次开着哪几个」不成立**：脚本是固定清单，你昨天特意关掉的 Chrome，今天开机照样会自己回来。
