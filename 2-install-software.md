@@ -58,7 +58,7 @@
 |---|---|
 | **0 地基** | ✅ **完成**(36 个包) |
 | **1 开发** | ✅ **完成** —— VS Code / Go / Python / uv / Rust |
-| **2 办公** | ✅ **完成** —— WPS 12.1.2.28080 / Typora 0.11.18 / 微信 4.1.13.23 / PDF · 截图 · 剪贴板 · 播放器 |
+| **2 办公** | ✅ **完成** —— WPS 12.1.2.28080 / Typora 0.11.18 / MarkText 0.23.0（2026-11-13）/ 微信 4.1.13.23 / PDF · 截图 · 剪贴板 · 播放器 |
 | **2 输入法** | ✅ **完成**(2026-10-13)—— ibus-rime + 雾凇拼音;**2026-10-27 已切到 fcitx5-rime**,见 §四「语音输入」 |
 | **语音输入** | ✅ **完成**(2026-10-27)—— fcitx5-rime + fcitx5-vinput,见 §四「语音输入」 |
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
@@ -79,7 +79,7 @@ gnome-tweaks 49.0   gnome-shell-extension-manager 0.6.5
 docker 29.1.3   docker-compose-v2 2.40.3
 code 1.141.0   go 1.26.0   python3 3.14.4   pip 25.1.1   httpie 3.2.4
 uv 0.13.0   rustc / cargo 1.99.0   rustup 1.29.1
-typora 0.11.18-1   wechat 4.1.13.23   wps-office 12.1.2.28080
+typora 0.11.18-1   marktext 0.23.0   wechat 4.1.13.23   wps-office 12.1.2.28080
 okular 25.12.3   pdfarranger 1.13.0   xournalpp 1.3.3   flameshot 13.3.0
 copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5 5.1.19(在用)   fcitx5-vinput 2.4.2(在用)   fcitx5-rime 5.1.13(在用)   ibus-rime 1.6.0(历史,已停用)
 p-monitor 1.0.0(性能监控;上游无 release,自己编的 deb —— 见 §四「性能监控(p-monitor)」)
@@ -208,6 +208,23 @@ tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(�
 > ② **`ufw` 装了、`systemctl is-active ufw` 也报 active,但 `ENABLED=no` 时规则一条没加载** ——
 > oneshot 单元跑过了就显示 active,**会骗人**。判断防火墙真伪要看 `ufw status` 或 `/etc/ufw/ufw.conf`。
 
+### MarkText(开源 Markdown 编辑器)—— 2026-11-13
+
+| 项 | 内容 |
+|---|---|
+| 版本 | `0.23.0`(Electron 42.1.0 / Chromium 148 / Node 24.15.0) |
+| 来源 | GitHub Release `marktext/marktext` 官方 `marktext-linux-0.23.0.deb`(126,657,272 字节) |
+| 完整性 | 与同 Release 的 `SHA256SUMS.txt` 一致:`08ca17b684668b0c5ef927b81ace69b2ba420e2e89a3fd7a9f192bab7443807d` |
+| 安装 | `pkexec apt-get install -y ./marktext-linux-0.23.0.deb` —— 依赖全部满足,不需要额外 apt 源 |
+| 安装位置 | `/opt/MarkText/`;`/usr/bin/marktext` 由 `update-alternatives` 指向 `/opt/MarkText/marktext` |
+| 本地备份 | `~/下载/marktext/marktext-linux-0.23.0.deb`(可随时删) |
+
+> **实测非致命提示**:
+> - postinst 的 `chmod ... /opt/MarkText/chrome-sandbox` 报“没有那个文件” —— 该版本 Electron 未随包提供 `chrome-sandbox`,不影响启动。
+> - Wayland 首启日志有 `vaInitialize failed` / “`--ozone-platform=wayland` is not compatible with Vulkan” —— 硬件解码/Vulkan 回退提示,窗口正常。
+>
+> 回滚:`pkexec apt-get remove marktext`(postrm 会移除 alternatives 与 `/etc/apparmor.d/marktext`;配置在 `~/.config/marktext`,按需另删)。
+
 ### VS Code 自动更新(交给 apt / `unattended-upgrades`)—— 2026-10-17
 
 起因:VS Code 一直停在 **1.141.0**,而源里已有 **1.141.2** —— 它根本没在自动更新。查下来**两条路都是断的**:
@@ -291,6 +308,7 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 |---|---|---|
 | **WPS Office** | 官方 deb —— ⚠️ **必须用 Chrome 点官网下载按钮** | 版本 **12.1.2.28080**。直链对 wget/curl 一律 **403**(整站按客户端指纹拦截,换 UA/Referer/加不加代理都无效),只有真浏览器能过。细节见 §六 |
 | **Typora(旧版免费)** | **archive.org  Wayback 快照**(见 §六) | **0.11.18 = 最后一版免费**。官网直链已 **404**(主动下架,非被墙);域名本身也被 DNS 污染(`face:b00c`),须走代理。快照已核实 **200 OK / 70,282,052 字节** |
+| **MarkText** | GitHub Release 官方 deb | **2026-11-13 已装 0.23.0**。开源 Markdown 编辑器,详见 §四「MarkText」 |
 | **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎实为 `ibus-rime`** | 原计划 `fcitx5-rime`,2026-10-13 **改走 `ibus-rime`**(理由见 §四),词库落在 `~/.config/ibus/rime/`。**2026-10-27 配置复制到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为唯一输入法使用** → [11-voice-input.md](11-voice-input.md) |
 | **fcitx5-vinput** | GitHub Release `ubuntu24.04_amd64.deb` | 2026-10-27 装;主输入法最终为 fcitx5-rime(复用 rime-ice),语音走微信输入法流式 → [11-voice-input.md](11-voice-input.md) |
 | **微信** | 官方 deb(`weixin.qq.com` Linux 版) | 官方原生版,非 Wine |
