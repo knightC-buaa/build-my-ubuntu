@@ -15,6 +15,7 @@
 | §九 | 补记:装 `clang-format` 与 `.clang-format` 落位 |
 | §十 | 补记:开机自启相关的 `window.newWindowDimensions` |
 | **§十一** | **补记:AI 补全的两个来源与三档切换(`use-*`)、快捷键现状** |
+| **§十二** | **补记:等宽字体与 0/O 区分(`editor.fontFamily` / `fontLigatures`)** |
 
 ---
 
@@ -354,3 +355,46 @@ Continue 的四个坑(逐条对着 `out/extension.js` 核对,不是照抄文档)
 3. **Continue 的 Next Edit 被关掉了** —— 它的默认值是 `true`(即一直开着帮你改代码),本次主动关掉以配合
    「别代笔」的目标。这是本次的**额外决定**,不在原始需求里;要恢复就改脚本 `MODES`。
 4. Continue 只配了 `autocomplete` 角色,**没配 chat** —— 想用它的对话,再往 `config.yaml` 的 `models` 里加一条带 `roles: [chat]`。
+
+## 十二、补记:等宽字体与 0/O 区分(2026-11-16)
+
+### 1. 起因
+
+`exercise/02-bluestore-key-encoding/key_codec.h` 的注释表格在编辑器里对不齐。诊断下来是三层叠加:
+
+1. 表格填充本身就算错 —— 按「中文 2 格、ASCII 1 格」量,边框 91 格,字节行 98 格(多 7),括线 81 格(少 10)。
+2. 编辑器字体的中英宽度比不是 2:1 —— 见下两节。
+3. 浏览器侧页面写死了字体栈 —— 见 [1-chrome-settings.md](1-chrome-settings.md) §7。
+
+### 2. 改前的实际字体
+
+`settings.json` 原本没有 `editor.fontFamily`,走 VS Code Linux 默认 `'Droid Sans Mono', monospace`。
+本机**没装** Droid Sans Mono(只有中文兜底用的 Droid Sans Fallback),fontconfig 实际兜到
+**Noto Sans CJK SC** —— 比例字体,32px 下 `i`=8.8 / `M`=26。所以改动前连拉丁都不等宽。
+
+### 3. 改动(两行)
+
+```jsonc
+"editor.fontFamily": "'Sarasa Mono SC', 'Noto Sans Mono CJK SC', monospace",
+"editor.fontLigatures": "'zero' on, 'calt' off",
+```
+
+- `fontFamily`:等距更纱黑体,拉丁取自 Iosevka、中文思源黑体;32px 实测 ASCII 16px / 中文 32px,**严格 2:1**。
+- `fontLigatures`:`zero` 让 0 带斜杠,与字母 O 区分;`calt` 关掉,避免上下文替换改动代码符号。改完重启生效。
+
+### 4. 2:1 是怎么判定的(32px 实测)
+
+| 字体 | 拉丁 | 中文 | 比例 |
+|---|---|---|---|
+| Noto Sans CJK SC(VS Code 改前兜底) | i=8.8 / M=26 | 32 | 不等宽 |
+| Ubuntu Mono(Chrome 里实际用到) | 17.9 | 32 | 1.79:1 |
+| DejaVu Sans Mono / Liberation Mono | 19.2 | 32 | 1.67:1 |
+| Sarasa Mono SC / Noto Sans Mono CJK SC / 文泉驿等宽正黑 / 霞鹜文楷等宽 | 16 | 32 | **2:1** |
+
+结论:拉丁必须是 0.5em 宽度,才能和中文字形的 1em 凑成整 2:1。
+
+### 5. 验证与回滚
+
+- 验证:编辑器里打开含中文的等宽表格,列边界对齐;`fc-list | grep "Sarasa Mono SC"` 能列出 4 个字重。
+- 回滚:注释掉上述两行即回到 VS Code 默认。字体的安装与卸载见
+  [2-install-software.md](2-install-software.md) §四「字体」。

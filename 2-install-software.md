@@ -10,7 +10,7 @@
 > 需求原貌。**实际采用的完整清单见 §四**,下面的注记只说明原话后来是否被覆盖。
 
 1. 安装 chrome,并且试图去 windows 挂载的那些盘那边 找到 windows 下的 chrome 书签,插件,同步过来
-   → ✅ **已完成** → [1-chrome-migration.md](1-chrome-migration.md)
+   → ✅ **已完成** → [1-chrome-settings.md](1-chrome-settings.md)
 2. 其余的先放着 主要有这么几个: vscode,代理软件,markdown阅读/编辑器
    → ✅ **已扩展成 §四 的完整清单**(VS Code ✓、Markdown 用 Typora ✓;"代理软件"即已装的 FlClash)
 3. (追加)输入法增强:fcitx5-rime + 雾凇拼音;**微信**
@@ -84,6 +84,7 @@ okular 25.12.3   pdfarranger 1.13.0   xournalpp 1.3.3   flameshot 13.3.0
 copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5 5.1.19(在用)   fcitx5-vinput 2.4.2(在用)   fcitx5-rime 5.1.13(在用)   ibus-rime 1.6.0(历史,已停用)
 p-monitor 1.0.0(性能监控;上游无 release,自己编的 deb —— 见 §四「性能监控(p-monitor)」)
 tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(远程接入 —— 见 §四)
+sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 ```
 
 **踩到的坑:**
@@ -274,6 +275,21 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 > ⚠️ **本次没有立刻升级**,机器上仍是 `1.141.0`,等 timer 自然升。
 > 想马上到位:`pkexec apt-get install --only-upgrade -y code`(会弹 polkit 密码框)。
 > VS Code 那边的 `update.mode` 也一并调了(见 [5-vscode-settings.md](5-vscode-settings.md) §四),免得它每次启动自查、弹一个"等你手点"的更新提示 —— 而那条路正好是本机不稳的提权路径。
+
+### 字体(Sarasa Mono SC)—— 2026-11-16
+
+为了让编辑器和网页里的**中英混排严格 2:1**(中文宽 = 2 × 拉丁宽),装了等距更纱黑体。
+
+- 版本:**Sarasa Mono SC 1.0.43**;来源 GitHub release `SarasaMonoSC-TTF-1.0.43.7z`。
+- 完整性:65,871,604 字节,与 GitHub API 记录的 65.9 MB 一致;`7z t` 通过。
+- **网络坑**:`release-assets.githubusercontent.com` 在本机被解析成 `127.0.0.1`(直连必失败),
+  改走 `ghproxy.net` 镜像;`api.github.com` / `raw.githubusercontent.com` 正常。
+- **用户级安装,不需要 root**:解压出 4 个字重(Regular / Bold / Italic / BoldItalic)放到
+  `~/.local/share/fonts/sarasa-mono-sc/`,约 100 MB;同包的 ExtraLight / Light / SemiBold 及斜体**未装**。
+- 验证:`fc-list | grep "Sarasa Mono SC"` 认出 4 个;32px 下实测 ASCII 16px / 中文 32px。
+- **回滚**:`rm -rf ~/.local/share/fonts/sarasa-mono-sc && fc-cache -f`
+
+用途与取舍见 [5-vscode-settings.md](5-vscode-settings.md) §十二、[1-chrome-settings.md](1-chrome-settings.md) §7。
 
 ### 批次 0 —— 地基(先装,后面全靠它)
 

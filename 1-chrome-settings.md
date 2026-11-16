@@ -1,7 +1,8 @@
-# Chrome 安装与 Windows 数据迁移(2026-10-12)
+# Chrome 安装、数据迁移与设置(2026-10-12)
 
-> 权威范围:Chrome 的**迁移细节与网络现状**。
+> 权威范围:Chrome 的**安装、数据迁移、扩展与设置(Stylus userstyle)、网络现状**。
 > 软件清单见 [2-install-software.md](2-install-software.md);待办见 [99-TODO.md](99-TODO.md)。
+> 2026-11-16 由 `1-chrome-migration.md` 改名而来 —— 内容已从「迁移」扩到「Chrome 设置」,旧名兜不住。
 
 ## 1. 安装
 
@@ -89,3 +90,54 @@ Chrome 的扩展注册信息全在 `Default/Secure Preferences`(而非 `Preferen
 
 书签已直接落在 Chrome 的 profile 里(`~/.config/google-chrome/Default/Bookmarks`),未另存导出文件。
 源文件仍在只读挂载的 Windows 盘上(见 §2),随时可重新取。
+
+## 7. 代码块字体覆盖(Stylus)—— 2026-11-16
+
+**起因**:Doubao / 智谱 / DeepSeek 三站的代码块在网页里中英混排不对齐。查 DeepSeek 的 CSS,它的
+`--ds-font-family-code` 把字体栈写死为 `Menlo, Monaco, Consolas, "Cascadia Mono", "Ubuntu Mono",
+"DejaVu Sans Mono", …, sans-serif, system-ui`;本机落到 **Ubuntu Mono**(拉丁 0.56em,32px 下 17.9px),
+中文兜到 Noto Sans CJK SC(1em,32px),比例 **1.79:1**,所以对齐不了。
+
+**Chrome 设置页为什么不管用**:设置里的「固定宽度字体」只对页面写 `font-family: monospace` 的情况生效;
+页面点名具体字体时 Chrome 无权改写。只能在页面上强制覆盖 CSS。
+
+**做法**:装 [Stylus](https://chromewebstore.google.com/detail/stylus/clngdbkpkpeebahjckkjfobafhncgmne)
+(扩展 ID `clngdbkpkpeebahjckkjfobafhncgmne`),建一条样式,应用范围写三个域名。
+
+> 样式只存在扩展的 IndexedDB 里,没有磁盘文件,所以正文收录在这里 —— 这是本文对「代码以实际文件为准」的
+> 唯一例外;其余配置类事实仍以实际文件为准。
+
+```css
+@-moz-document domain("doubao.com"), domain("chatglm.cn"), domain("deepseek.com") {
+/* 中英严格 2:1: Sarasa Mono SC 的中文宽 = 2 × 拉丁宽 */
+pre, code, kbd, samp, tt,
+pre *, code *,
+[class*="hljs"], [class*="prism"]
+{
+    font-family: "Sarasa Mono SC", "Noto Sans Mono CJK SC", monospace !important;
+    font-size: 14px !important;
+    font-feature-settings: "zero" on !important;
+    font-variant-ligatures: none !important;
+    letter-spacing: 0 !important;
+    white-space: pre !important;
+}
+
+/* 兜底:恢复输入框默认换行、字体不被强制覆盖 */
+textarea,
+[role="textbox"],
+div[contenteditable="true"] {
+    white-space: pre-wrap !important;
+    font-family: inherit !important;
+}
+}
+```
+
+要点:
+
+- `font-feature-settings: "zero"` 与 VS Code 的 `'zero'` 是同一个 OpenType 特性,让 0 带斜杠,和字母 O 区分。
+- `white-space: pre` 保住代码块缩进;末尾那段对 `textarea` / `contenteditable` 的兜底把它们改回 `pre-wrap`,
+  否则聊天输入框会被压成不换行。
+- 字体来源与卸载见 [2-install-software.md](2-install-software.md) §四「字体」;2:1 的判定依据见
+  [5-vscode-settings.md](5-vscode-settings.md) §十二。
+
+**回滚**:Stylus 管理面板删掉这条样式,或直接停用/卸载扩展。

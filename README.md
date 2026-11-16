@@ -8,7 +8,7 @@
 |---|---|---|
 | **[99-TODO.md](99-TODO.md)** | **入口** —— 待办 + 环境须知 | 还没做的事、环境陷阱(sudo-rs、网络取向) |
 | [0-claude-config.md](0-claude-config.md) | Claude Code 配置重建**记录** | `~/.claude` 的来源、结构与决策依据 |
-| [1-chrome-migration.md](1-chrome-migration.md) | Chrome 安装与 Windows 数据迁移 | Chrome 迁移细节与网络现状 |
+| [1-chrome-settings.md](1-chrome-settings.md) | Chrome 安装、数据迁移与设置 | **Chrome 的设置:安装、数据迁移、扩展与 Stylus userstyle、网络现状** |
 | [2-install-software.md](2-install-software.md) | 软件清单 | **装什么、装了什么、版本、来源与坑** |
 | [3-bash-config.md](3-bash-config.md) | bash 配置从 Windows 迁移**记录** | **`~/.archer.bashrc`** 的位置与逐段取舍 |
 | [4-ubuntu-settings.md](4-ubuntu-settings.md) | 日常使用设置 | **电源/休眠、终端按键、开机自启、键盘 F 行与 `Fn` 层、风扇(存档)** |
@@ -55,7 +55,7 @@ GNOME + **Wayland** · `/` 201G + `/home` 94G(独立分区)· 与 Windows 11 双
 |---|---|---|---|
 | — | README.md | 10-12 11:32 | `ce98f1a2` |
 | **0** | 0-claude-config.md | **10-12 08:05** | `ce98f1a2` |
-| **1** | 1-chrome-migration.md | 10-12 08:31 | `ce98f1a2` |
+| **1** | 1-chrome-settings.md（原 `1-chrome-migration.md`） | 10-12 08:31 | `ce98f1a2` |
 | **2** | 2-install-software.md | 10-12 10:44 | `ce98f1a2` |
 | **3** | 3-bash-config.md | 10-12 13:01 | `063a3214` |
 | **4** | 4-ubuntu-settings.md（原 `4-power-and-fans.md`） | 10-12 13:29 | `063a3214` |
@@ -82,6 +82,10 @@ GNOME + **Wayland** · `/` 201G + `/home` 94G(独立分区)· 与 Windows 11 双
 > **2026-10-17 补记**：一份写在 **leetcode 工作区**里的取证文档(`.vscode/f5-debug-issue.md`,起因是 VS Code 里按 F5 起不了调试)
 > 并入了 [4-ubuntu-settings.md](4-ubuntu-settings.md) **§六** —— 根因查清后落在**本机内核键盘驱动**(`hid_apple` 把 F 行改写成多媒体键),
 > 属本机设置。它**不占编号**:编号是给「本目录内新主题」的,这份是外部来客;并入后**原文件已删除**。
+
+> **2026-11-16 改名**：`1-chrome-migration.md` → [1-chrome-settings.md](1-chrome-settings.md)。
+> 内容已从「安装与迁移」扩到 **Chrome 全部设置**,新增 §7 Stylus 代码块字体覆盖;旧名兜不住。
+> **编号 `1` 不变**;引用它的地方已同步(2 号、本文件索引与诞生顺序表)。
 
 > 本目录成立于 **10-12 08:05**。最早那份是 `claude-config.md` —— 它当时叫 `claude-config-plan.md`,
 > **11:33 才改名**(原命令附言:「它早已不是'计划'了」)。按文档**内容**的诞生时刻排,它是最早的。
