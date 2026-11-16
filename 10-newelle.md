@@ -1,6 +1,7 @@
 # 语音助手:Newelle + 本地 Ollama
 
-> **状态:已配置并实测(2026-10-19)。** 本文是 Newelle 语音助手主题的**执行记录** —— 选型、安装、权限、配置、唤醒词变体与回滚。
+> **状态:已卸载(2026-11-16)。** 本文是 Newelle 语音助手主题的**执行记录** —— 选型、安装、权限、配置、唤醒词变体与回滚。
+> 原状态:已配置并实测(2026-10-19)。因使用体验差、长期闲置,已连同 Ollama、Vosk 模型与 Flatpak 运行时全部清理,见 §九。
 > **装了哪些包、版本号、来源**归 [2-install-software.md](2-install-software.md)(SSOT);本文只记录 Newelle 主题的细节。
 > **配置现状**以 `flatpak run --command=gsettings io.github.qwersyk.Newelle ...` 的实际值为准。
 
@@ -157,3 +158,30 @@ Vosk 处理器每次 `recognize_file()` 都会重新 `Model(path)`(上游 1.6.0 
   # 注意:最后一行会删掉笔记和模型;执行前先备份 ~/文档/Newelle/notes
   rm -rf ~/.var/app/io.github.qwersyk.Newelle ~/文档/Newelle
   ```
+
+## 九、卸载(2026-11-16)
+
+按「应用 + 依赖全部清理」执行,共释放约 **11 GB**:
+
+| 清理项 | 内容 | 位置 |
+|---|---|---|
+| Newelle | Flatpak 应用 + Locale + 应用数据/私有 pip | `~/.var/app/io.github.qwersyk.Newelle` |
+| Flatpak 运行时 | GNOME 50、Mesa、NVIDIA VAAPI、codecs、Yaru(均为 Newelle 独占) | `~/.local/share/flatpak` |
+| Flatpak 覆盖 | `flatpak override` 权限配置 | `~/.local/share/flatpak/overrides/` |
+| Vosk 模型 | 大/小中文模型 + 测试音频 | `~/文档/Newelle` |
+| Ollama | systemd 服务、二进制、CUDA 库、模型、`ollama` 用户/组 | `/etc/systemd/system/ollama.service`、`/usr/local/{bin,lib}/ollama`、`/usr/share/ollama` |
+
+执行命令(留档):
+
+```bash
+flatpak uninstall --user -y io.github.qwersyk.Newelle
+flatpak uninstall --user --unused -y
+rm -rf ~/.var/app/io.github.qwersyk.Newelle ~/文档/Newelle
+pkexec bash -c 'systemctl disable --now ollama
+  rm -f /etc/systemd/system/ollama.service && systemctl daemon-reload
+  rm -rf /usr/local/lib/ollama /usr/local/bin/ollama /usr/share/ollama
+  userdel ollama; groupdel ollama'
+```
+
+- **保留**:Flatpak 本体 + flathub 源(系统已无其他 Flatpak 应用,按用户选择保留,便于日后使用)。
+- 语音输入改用 [11-voice-input.md](11-voice-input.md) 的 fcitx5-vinput,不受影响。

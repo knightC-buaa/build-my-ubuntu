@@ -15,7 +15,7 @@
 | [5-vscode-settings.md](5-vscode-settings.md) | VS Code:迁移 + 后续全部配置**记录** | **`~/.config/Code`、`~/.continue`、`use-*` 补全切换:来源、逐项适配、快捷键、AI 补全开关** |
 | [7-input-method.md](7-input-method.md) | 输入法**历史记录** | **ibus-rime + 雾凇;2026-10-27 起已被 11 取代,仅留作回滚参考** |
 | [9-remote-access.md](9-remote-access.md) | 远程接入配好**记录** | **Tailscale + tmux 只读围观:选型、安装、只读机制、回滚** |
-| [10-newelle.md](10-newelle.md) | 语音助手配好**记录** | **Newelle + 本地 Ollama:选型、安装、Flatpak 权限、唤醒词变体、回滚** |
+| [10-newelle.md](10-newelle.md) | 语音助手**历史记录** | **Newelle + 本地 Ollama:选型、安装、权限、唤醒词、回滚;2026-11-16 已卸载** |
 | [11-voice-input.md](11-voice-input.md) | 语音输入配好**记录** | **fcitx5-rime + fcitx5-vinput:选型、安装、热键、云端 ASR、回滚** |
 
 > 原则:每个事实只在一处维护,其他文档**引用**而不复制(见 `~/.claude/CLAUDE.md` 的 SSOT 规则)。

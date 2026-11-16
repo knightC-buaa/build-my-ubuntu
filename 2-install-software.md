@@ -63,7 +63,7 @@
 | **语音输入** | ✅ **完成**(2026-10-27)—— fcitx5-rime + fcitx5-vinput,见 §四「语音输入」 |
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
 | **3 暂缓** | 按你要求搁置(DBeaver / Bruno / KVM) |
-| **语音助手** | ✅ **完成**(2026-10-19)—— Newelle 1.6.0 + Ollama 0.40.6 + Qwen3.5 4B,见 [10-newelle.md](10-newelle.md) |
+| **语音助手** | **已移除**(2026-11-16)—— 原 Newelle 1.6.0 + Ollama 0.40.6 + Qwen3.5 4B 连同依赖已清理,见 [10-newelle.md](10-newelle.md) §九 |
 | **AI 框架** | 待装 —— 环境已备好,PyTorch 见 §七 |
 
 **已装清单(实测版本):**
@@ -340,9 +340,9 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 
 ---
 
-### 语音助手(Newelle + 本地 Ollama)
+### 语音助手(已移除)
 
-见 [10-newelle.md](10-newelle.md)(SSOT)。
+2026-11-16 已卸载 Newelle、Ollama、Vosk 模型及 Flatpak 运行时。原安装与配置记录见 [10-newelle.md](10-newelle.md)(SSOT),卸载清单见该文 §九。
 
 ---
 
