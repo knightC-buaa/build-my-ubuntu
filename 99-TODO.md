@@ -12,6 +12,7 @@
 | 1 | **密钥轮换** | 见下方 §三 |
 | 2 | **搁置的软件** | DBeaver / Bruno / KVM+virt-manager —— 作用已标注,要用时再装 → [02-install-software.md](02-install-software.md) §批次 3 |
 | 3 | **PS1 覆盖了 VTE 的 133 标记**(可选) | `~/.archer.bashrc` 末尾的 `PS1=` 把 VTE 集成加的 `OSC 133;A/B/D`、`133;D;$?` 全冲掉了(实测 0 次)。**既有问题,非本次引入**;状态显示仍走 `vte.shell.postexec`,影响有限 → [04-ubuntu-settings.md](04-ubuntu-settings.md) §2.8 |
+| 4 | **GitHub/Gitee 双远端自动镜像**（暂缓） | 目标：任一远端 push 后自动同步另一方。当前只在这台机器 push，本地多 pushurl / `pre-push` 即可；暂不接远端 CI/官方镜像。细节见 §六 |
 
 
 
@@ -98,3 +99,26 @@ udisksctl mount -b /dev/nvme0n1p4 -o ro
 
 > 删掉的东西大多可从只读挂载的 Windows 盘重新取回(C 盘:`.claude` / `.claude.json`;D 盘:音频与脚本)。
 > 免密 sudo 的规则本体在 `/etc/sudoers.d/claude-code-update`,删片段文件不影响它。
+
+---
+
+## 六、待办设计:GitHub/Gitee 双远端镜像(暂缓,2026-12-01 记)
+
+**状态:先不做。** 背景:本机仓库通常 GitHub / Gitee 各一份,希望任一方 push 后另一边自动跟上。
+
+**当前决定(2026-12-01)**:只在**这台机器**上 push,所以不需要远端侧镜像,本地即可:
+
+- 给仓库加多个 push URL:`git remote set-url --add --push origin <另一远端>`。
+  注意:一旦显式设置 `pushurl`,原 fetch URL 不再参与 push,需把原 URL 也加回。
+- 多 URL push 顺序执行,一个失败不影响另一个,但会报错;适合"镜像",不是强一致。
+- 也可用 `git config remotes.all "origin gitee github"` + `git push all`,或在 `pre-push` 钩子里推另一远端。
+
+**以后若要覆盖网页/其他机器上的 push**,才需要远端侧机制:Gitee 官方「仓库镜像管理」支持
+Push+Pull(最短 5 分钟;会覆盖目标分支/标签,官方警告两端勿同时提交),或用 GitHub Actions
+(如 `Yikun/hub-mirror-action`)/第三方同步服务。
+
+**验收**:本地 `git push` 后两个远端是同一 commit;任一远端失败可重试且不丢提交。
+
+参考:[git-push 多 pushurl](https://git-scm.com/docs/git-push)、
+[Gitee 仓库镜像管理](https://help.gitee.com/repository/settings/sync-between-gitee-github)、
+[Yikun/hub-mirror-action](https://github.com/Yikun/hub-mirror-action)。

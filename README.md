@@ -16,6 +16,8 @@
 | [07-input-method.md](07-input-method.md) | 输入法**历史记录** | **ibus-rime + 雾凇;2026-10-27 起已被 11 取代,仅留作回滚参考** |
 | [09-remote-access.md](09-remote-access.md) | 远程接入配好**记录** | **Tailscale + tmux 只读围观:选型、安装、只读机制、回滚** |
 | [11-voice-input.md](11-voice-input.md) | 语音输入配好**记录** | **fcitx5-rime + fcitx5-vinput:选型、安装、热键、云端 ASR、回滚** |
+| [automation/README.md](automation/README.md) | dotfiles 每小时同步 | cron 行、同步脚本、日志与回滚 |
+| [dotfiles/MAPPING.md](dotfiles/MAPPING.md) | dotfiles 路径映射 | 机器路径 ↔ 仓库路径的 SSOT |
 
 > 原则:每个事实只在一处维护,其他文档**引用**而不复制(见 `~/.claude/CLAUDE.md` 的 SSOT 规则)。
 
