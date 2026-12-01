@@ -1,0 +1,172 @@
+// Linux: ~/.config/Code/User/settings.json
+// 自 Windows 移植并适配（源: D:\CDiskMigration\VSCode\Roaming-Code\User\settings.json）
+// 本机 VS Code 的全部配置与取舍记录: ~/build-my-ubuntu/05-vscode-settings.md
+{
+  // 升级交给 apt 的 unattended-upgrades（每日自动升，见 ~/build-my-ubuntu/02-install-software.md §四）
+  // manual = 不在启动时/后台自动检查；要更新就从「帮助 → 检查更新」手动查
+  "update.mode": "manual",
+  // (已移除) update.enableWindowsBackgroundUpdates —— Windows 专属
+  // 可选：更新后不显示发行说明
+  "update.showReleaseNotes": false,
+  // 中英混排对齐：中文字形宽度必须是 ASCII 的整 2 倍，表格/等高线注释才不会错位。
+  // 原配置未设 fontFamily，走 VS Code Linux 默认 "'Droid Sans Mono', monospace"；
+  // 但本机没装 Droid Sans Mono，fontconfig 实际兜成了 Noto Sans CJK SC（比例字体，
+  // i=8.8px / M=26px），所以改动前连拉丁都不等宽。
+  // 现用等距更纱黑体 Sarasa Mono SC：拉丁 Iosevka + 中文思源黑体，
+  // 实测 32px 下 ASCII 16px / 中文 32px，严格 2:1。
+  // 字体装在 ~/.local/share/fonts/sarasa-mono-sc/（只装 Regular/Bold/Italic/BoldItalic）。
+  // 回滚：注释掉本项即回到 VS Code 默认。
+  "editor.fontFamily": "'Sarasa Mono SC', 'Noto Sans Mono CJK SC', monospace",
+  "editor.fontLigatures": "'zero' on, 'calt' off",
+  "editor.fontSize": 18,
+  "editor.wordWrap": "on",
+  // Windows 侧默认终端为 Git Bash；Linux 无对应项，改用原生 bash
+  "terminal.integrated.defaultProfile.linux": "bash",
+  "terminal.integrated.fontSize": 16,
+  "files.autoSave": "onWindowChange",
+  // 关闭全局默认格式化器（可选，避免冲突）
+  "editor.defaultFormatter": null,
+  // ========== 按语言指定格式化器 ==========
+  // Python 专属配置：指定 autopep8 为默认格式化器
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter",
+    // 保存时自动格式化（和你之前想要的效果一致）
+    "editor.formatOnSave": true,
+  },
+  "black-formatter.args": [
+    "--line-length=120"
+  ],
+  // C++ 用 Clang-Format
+  "[cpp]": {
+    "editor.defaultFormatter": "xaver.clang-format",
+    // 可选：开启保存时自动格式化 C++ 文件
+    "editor.formatOnSave": true
+  },
+  // （可选）如果还开发 C 语言，补充 C 的配置
+  "[c]": {
+    "editor.defaultFormatter": "xaver.clang-format",
+    "editor.formatOnSave": true
+  },
+  "editor.formatOnSave": true,
+  // "editor.formatOnSave": false,
+  "editor.formatOnSaveMode": "modifications",
+  "C_Cpp.clang_format_fallbackStyle": "{BasedOnStyle: LLVM, UseTab: Never, IndentWidth: 4, IndentCaseLabels: True, ColumnLimit: 120, AccessModifierOffset: -4, TabWidth: 4, NamespaceIndentation: All, PointerAlignment: Left, ReferenceAlignment: Left, MaxEmptyLinesToKeep: 4, ReflowComments: false, AllowShortIfStatementsOnASingleLine: Never, AllowShortFunctionsOnASingleLine: None, AllowShortCaseLabelsOnASingleLine: false, AllowShortBlocksOnASingleLine: Never, BreakBeforeBraces: Custom, BraceWrapping: {BeforeElse: false, BeforeWhile: false, BeforeLambdaBody: true, BeforeCatch: false, AfterNamespace: true, AfterClass: true, AfterEnum: true, AfterStruct: true, AfterFunction: true, AfterUnion: true, AfterCaseLabel: false, AfterExternBlock: true, SplitEmptyFunction: true, SplitEmptyRecord: true, SplitEmptyNamespace: true}, BreakConstructorInitializersBeforeComma: true, AlignTrailingComments: {Kind: Always, OverEmptyLines: 1}, AlignArrayOfStructures: Right, AlignConsecutiveMacros: {Enabled: true, AcrossEmptyLines: true, AcrossComments: true}, SpacesBeforeTrailingComments: 2, SortIncludes: Never, IncludeBlocks: Regroup, AlwaysBreakTemplateDeclarations: Yes}", // 与 ~/code/.clang-format（C++ 格式的 SSOT）保持一致，改格式请改那份文件；选项说明见 https://clang.llvm.org/docs/ClangFormatStyleOptions.html
+  "better-comments.tags": [
+    {
+      "tag": "!",
+      "color": "#FF2D00",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "?",
+      "color": "#3498DB",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "//",
+      "color": "#474747",
+      "strikethrough": true,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "todo",
+      "color": "#FF8C00",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "fixme",
+      "color": "#FF2D00",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "*",
+      "color": "#98C379",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    }
+  ],
+  "doxdocgen.generic.authorEmail": "chenche@zwcad.com",
+  "doxdocgen.generic.authorName": "chenche",
+  "doxdocgen.file.fileTemplate": "@file      {name}",
+  "doxdocgen.generic.authorTag": "@author    {author} ({email})",
+  "doxdocgen.generic.briefTemplate": "@brief     {text}",
+  "doxdocgen.generic.dateTemplate": "@date      {date}",
+  "workbench.colorTheme": "Dark+",
+  "doxdocgen.generic.paramTemplate": "@param[in] {param} ",
+  "workbench.editor.wrapTabs": true,
+  "python.analysis.autoImportCompletions": true,
+  "python.analysis.completeFunctionParens": true,
+  "terminal.integrated.enableMultiLinePasteWarning": "never",
+  "security.workspace.trust.untrustedFiles": "open",
+  "remote.SSH.remotePlatform": {
+    "centos-7": "linux",
+    "alma-10": "linux"
+  },
+  "clang-format.executable": "/usr/bin/clang-format",
+  "git.confirmSync": false,
+  // 内置 Git blame：每行行尾显示「提交摘要, 作者 (多久前)」；
+  // 鼠标悬停在那段行尾文字上才弹出完整信息（悬停行内任意位置无效，那是 GitLens 的功能）。
+  // 命令面板可用 "Git: Toggle Blame Editor Decoration" 临时开关；改 false 即回滚。
+  "git.blame.editorDecoration.enabled": true,
+  "notebook.lineNumbers": "on",
+  "python.defaultInterpreterPath": "/usr/bin/python3",
+  // (已移除) python.condaPath —— Linux 上尚未安装 conda
+  "remote.SSH.localServerDownload": "off",
+  "claudeCode.preferredLocation": "panel",
+  // AI 补全的开关集中在文件尾部的 vscode-ai-mode 块(由 use-* 命令管理),此处不再单列。
+  "explorer.confirmDelete": false,
+  "[javascript]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features"
+  },
+  "terminal.integrated.initialHint": false,
+  "workbench.secondarySideBar.defaultVisibility": "visible",
+  "redhat.telemetry.enabled": false,
+  "chat.editor.fontSize": 16,
+  "chat.fontSize": 16,
+  "debug.console.fontSize": 16,
+  "scm.inputFontSize": 15,
+  "markdown.preview.fontSize": 16,
+  // 开机自启脚本会把 VS Code 一起拉起（见 04-ubuntu-settings.md）：新窗口一律最大化
+  "window.newWindowDimensions": "maximized",
+  // Alt+Tab 切回时，桌面只把 Alt 松开事件交给 VSCode 而拿走了 Tab，菜单栏会把这次
+  // Alt 当成「单独按 Alt」抢走焦点，导致 Claude/Codex 等 webview 输入框后续按键被菜单拦截。
+  // 关闭「Alt 聚焦菜单栏」和「Alt+字母菜单助记键」可避免。代价：Alt 不再打开菜单（F10 仍可用）。
+  // 上游问题：anthropics/claude-code#95114、microsoft/vscode#349659、microsoft/vscode#311819。
+  "window.customMenuBarAltFocus": false,
+  "window.enableMenuBarMnemonics": false,
+// >>> vscode-ai-mode >>>
+  // 由 use-copilot / use-continue / use-basic 改写(脚本 ~/.local/bin/vscode-ai-mode)。
+  // 手改这里的内容会在下次 use-* 时被覆盖;要改默认行为请改脚本里的 MODES。
+  "continue.enableTabAutocomplete": false,
+  "continue.enableNextEdit": false,
+  "github.copilot.enable": { "*": true, "plaintext": false, "markdown": false, "scminput": false },
+  "github.copilot.nextEditSuggestions.enabled": false,
+  "workbench.editorAssociations": {
+    "*.copilotmd": "vscode.markdown.preview.editor",
+    "{hexdiff}:/**/*.*": "hexEditor.hexedit",
+    "*.md": "vscode.markdown.editor"
+  },
+// <<< vscode-ai-mode <<<
+}

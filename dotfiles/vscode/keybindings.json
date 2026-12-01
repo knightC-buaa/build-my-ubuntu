@@ -1,0 +1,41 @@
+// VS Code 快捷键覆盖。逐条取舍见 ~/build-my-ubuntu/05-vscode-settings.md §快捷键
+// 目标:集成终端里的 Ctrl+C / Ctrl+V / Ctrl+Z 与 GUI、与 Ptyxis 保持同一套语义。
+// 注:AI 补全的开关**不占快捷键** —— 用终端里的 use-copilot / use-continue / use-basic。
+//     曾有过 Ctrl+Alt+C、Ctrl+Alt+Shift+C 两个键,2026-10-16 全删(理由见文档 §十一)。
+[
+    {
+        "key": "shift+enter",
+        "command": "workbench.action.terminal.sendSequence",
+        "args": {
+            "text": "\u001b\r"
+        },
+        "when": "terminalFocus"
+    },
+    // Ctrl+C = 复制(仅当有选中)。没选中时不匹配 → 按键交给 shell → SIGINT。
+    // when 表达式与 VS Code 自带 copySelection 的 precondition 一致。
+    {
+        "key": "ctrl+c",
+        "command": "workbench.action.terminal.copySelection",
+        "when": "terminalFocus && terminalTextSelected || terminalTextSelectedInFocused"
+    },
+    // Ctrl+V = 粘贴。注:VS Code 没有「剪贴板有内容」这类 context key,
+    // 所以这里是无条件拦截 —— 终端里 vim 的 Ctrl+V 会被吃掉。
+    {
+        "key": "ctrl+v",
+        "command": "workbench.action.terminal.paste",
+        "when": "terminalFocus"
+    },
+    // C/C++ 里 Ctrl+F12 = 跳转到声明(头文件中的原型);默认无键。
+    // why 限定 editorLangId:其他语言(Java/TS 等)同时有声明与实现,
+    //     不加语言限定会盖掉默认的 Ctrl+F12 = Go to Implementation。
+    // why 不用 Alt+Shift+F12:被内置 references-view 的「查找所有引用」占用。
+    // why 不用 Ctrl+Alt+F12:Linux 下 Ctrl+Alt+F1~F12 会触发 VT 切换。
+    // editorHasDeclarationProvider 守卫:语言服务器不支持声明跳转时按键不生效。
+    {
+        "key": "ctrl+f12",
+        "command": "editor.action.revealDeclaration",
+        "when": "editorTextFocus && editorHasDeclarationProvider && (editorLangId == cpp || editorLangId == c)"
+    }
+    // Ctrl+Z 不需要配置:它不在 terminal.integrated.commandsToSkipShell 里,
+    // 默认就透传给 shell,于是直接继承 ~/.archer.bashrc 的 Ctrl+Z = 撤销。
+]
