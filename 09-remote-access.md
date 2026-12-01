@@ -64,7 +64,7 @@
 
 ## 三、安装过程(可复现)
 
-> 提权走 `pkexec`(本机 `sudo` 是 sudo-rs,见 [99-TODO.md](99-TODO.md) §四)。
+> 提权走 `pkexec`(本机 `sudo` 是 sudo-rs,见 [02-install-software.md](02-install-software.md) §五)。
 
 ### 3.1 密钥
 
@@ -304,7 +304,7 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
    `user.slice/user-1000.slice/user@1000.service/app.slice/*.scope` ——
    **不在** `session-2.scope` 里,所以 GNOME 注销回收会话时带不走它;配合 `Linger=yes` 应当存活。
    ⚠️ 但**没有真的注销一次去验**。要是哪天发现会话没了,记着这条不是"已经验过"。
-   (机制依据:`systemctl show user@1000.service` 的 `ActiveEnterTimestamp` 是**开机时刻**,见 [99-TODO.md](99-TODO.md) §四。)
+   (机制依据:`systemctl show user@1000.service` 的 `ActiveEnterTimestamp` 是**开机时刻**,见 [99-TODO.md](99-TODO.md) §二。)
 
 5. **`ufw status` 和 `systemctl is-active ufw` 会打架。** 见 §三.5 —— 判断防火墙真伪看前者。
 

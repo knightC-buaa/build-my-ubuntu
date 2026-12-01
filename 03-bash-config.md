@@ -38,7 +38,7 @@
 | 源文件段落 | 处置 | 理由 |
 |---|---|---|
 | 环境识别(MINGW/MSYS)+ `winpty python.exe` | **删** | 本机为原生 Linux,该分支永不命中 |
-| `alias python='python3'` / `pip='pip3'` | **不加** | 源文件即是注释掉的;显式敲 `python3` 可避免踩 PEP 668,见 [99-TODO.md](99-TODO.md) §四 |
+| `alias python='python3'` / `pip='pip3'` | **不加** | 源文件即是注释掉的;显式敲 `python3` 可避免踩 PEP 668,见 [99-TODO.md](99-TODO.md) §二 |
 | `claude-auto` | **保留** | 关闭权限门禁的启动器;经你明确同意,见下方 §四 |
 | `taskkillpid` / `cmd` / `myps` | **删** | 依赖 `powershell.exe` 与 Win32 进程 |
 | `cdact` / `cddact` / `cdlst` / `cdlst2` | **保留** | 惰性别名;本机暂无 conda,装上即可用 |

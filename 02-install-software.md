@@ -236,7 +236,7 @@ sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 | **VS Code 内置更新器** | `settings.json` 里 `update.mode: "start"`。它自己的日志写得最直白:`update#ctor - startup checks only; automatic updates are disabled by user preference` —— 每次启动查一次,停在 `available for download`,**等你手点** |
 
 选型:**走 apt**。依据是微软官方 FAQ 对 Linux 的原话 —— 「仓库装对了的话,**由系统包管理器负责自动更新**」;
-且这条路以 **root 身份由 systemd timer 执行**,不经过本机不可靠的 `sudo-askpass`(见 [99-TODO.md](99-TODO.md) §四)。
+且这条路以 **root 身份由 systemd timer 执行**,不经过本机不可靠的 `sudo-askpass`(见 §五)。
 内置更新器在 Linux 上装 `.deb` 要走 `@vscode/sudo-prompt` 提权,正好踩在本机最不稳的那条路上。
 
 **落点**(只加一个文件,**不动** Ubuntu 自带的 `50unattended-upgrades`):

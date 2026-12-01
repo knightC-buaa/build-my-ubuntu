@@ -42,7 +42,7 @@ machineId 是**每台机器**独有的 —— 说明云端那份扩展列表是*
 
 真身在 **D 盘**(`nvme0n1p4`)的 `CDiskMigration/VSCode/` 下 —— 也就是本文的迁移来源。
 
-> 附带发现:除 C 盘外,**D 盘不会开机自动挂载**,本次是执行时临时 `udisksctl` 挂上来的(挂法与后果 → [99-TODO.md](99-TODO.md) §四)。
+> 附带发现:除 C 盘外,**D 盘不会开机自动挂载**,本次是执行时临时 `udisksctl` 挂上来的。
 > 那个悬空链接意味着**回 Windows 开 VS Code 也会看起来「配置全丢了」**,得先把 `CDiskMigration` 放回 C 盘或重建 junction。
 
 ---
@@ -164,7 +164,7 @@ machineId 是**每台机器**独有的 —— 说明云端那份扩展列表是*
 
 - 不迁任何工作区/历史/机器态数据(见 §六)。
 - 不打开 Settings Sync(云端那份已不可信)。
-- 不安装 JDK / `pwsh` / conda —— 用到时再装(提权方式见 [99-TODO.md](99-TODO.md) §四)。(`clang-format` 后来装了,见 §九。)
+- 不安装 JDK / `pwsh` / conda —— 用到时再装(提权方式见 [02-install-software.md](02-install-software.md) §五)。(`clang-format` 后来装了,见 §九。)
 - 不修 C 盘那两个悬空符号链接(那属于 Windows 侧的事,且 C 盘只读)。
 
 ---

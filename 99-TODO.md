@@ -9,57 +9,14 @@
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 1 | **密钥轮换** | 见下方 §三 |
-| 2 | **搁置的软件** | DBeaver / Bruno / KVM+virt-manager —— 作用已标注,要用时再装 → [02-install-software.md](02-install-software.md) §批次 3 |
-| 3 | **PS1 覆盖了 VTE 的 133 标记**(可选) | `~/.archer.bashrc` 末尾的 `PS1=` 把 VTE 集成加的 `OSC 133;A/B/D`、`133;D;$?` 全冲掉了(实测 0 次)。**既有问题,非本次引入**;状态显示仍走 `vte.shell.postexec`,影响有限 → [04-ubuntu-settings.md](04-ubuntu-settings.md) §2.8 |
-| 4 | **GitHub/Gitee 双远端自动镜像**（暂缓） | 目标：任一远端 push 后自动同步另一方。当前只在这台机器 push，本地多 pushurl / `pre-push` 即可；暂不接远端 CI/官方镜像。细节见 §六 |
+| 1 | **GitHub/Gitee 双远端自动镜像**（暂缓） | 目标：任一远端 push 后自动同步另一方。当前只在这台机器 push，本地多 pushurl / `pre-push` 即可；暂不接远端 CI/官方镜像。细节见 §三 |
 
 
 
 ---
 
-## 二、已完成(2026-10-12 一天内完成)
+## 二、环境须知
 
-
-
----
-
-## 三、安全提醒:明文密钥
-
-- `~/.claude/settings.json` 内联的 **`ANTHROPIC_AUTH_TOKEN`**(DeepSeek)是**明文**,已进入本机与历史会话记录。建议在 DeepSeek 侧**轮换该密钥**并重新填入。
-- FlClash 的订阅 token 存在 `~/.local/share/com.follow.clash/database.sqlite`(**明文**),留意别外传。
-
----
-
-## 四、环境须知
-
-### Windows 盘开机后不一定自动挂载(2026-10-13 发现)
-
-只有 **C 盘**会自动挂到 `/run/media/archer/74EEAF42EEAEFC0C`。**D 盘**(`nvme0n1p4`,**VS Code / Claude 配置的真身**)、
-另一块 NTFS「新加卷」(`nvme1n1p1`)与 `sda1` 都**不自动挂**。要临时挂(**只读**,无需 root):
-
-```bash
-udisksctl mount -b /dev/nvme0n1p4 -o ro
-```
-
-> 后果:C 盘上 `Users/Administrator/.vscode`、`AppData/Roaming/Code` 都只是**指向 D 盘 `CDiskMigration` 的符号链接**,
-> 而 `C:\CDiskMigration` 本身已不在 C 盘 → 链接悬空。**回 Windows 开 VS Code 会看起来「配置全丢了」**,需先修好那个 junction/目录。
-
-### 本机 sudo 是 `sudo-rs`(2026-10-12 发现)
-
-`sudo -V` → **`sudo-rs 0.2.13-0ubuntu1.2`**(Rust 重写版,不是经典 sudo)。它对 `-A` / `SUDO_ASKPASS` 支持不完整,GUI 密码框**时灵时不灵**(报 `Authentication required but not attempted`)。
-
-| 提权通道 | 可用性 |
-|---|---|
-| **`pkexec bash -c '...'`** | ✅ **推荐** —— polkit 图形密码框,实测稳定 |
-| `SUDO_ASKPASS=… sudo -A …` | ❌ 不可靠(zenity 方案已弃用,脚本已删) |
-| 会话里 `! sudo …` | ❌ 无 TTY,报 "A terminal is required to authenticate" |
-| 免密 sudo | 仅 `npm install -g @anthropic-ai/claude-code` 一条 |
-
-### 网络取向(2026-10-12 实测)
-
-- **直连可用**:国内 apt 源、`packages.microsoft.com`、`dl.google.com`、`sh.rustup.rs`、`static.rust-lang.org`、`astral.sh`、`github.com`
-- **必须走代理**:`web.archive.org`、腾讯系 `dldir1v6.qq.com`(微信/QQ 下载域)、Google 系(`chromewebstore` / `accounts.google.com` / `raw.githubusercontent.com`)
 
 ### pip 装不了包是正常的(2026-10-12 实测)
 
@@ -93,16 +50,7 @@ udisksctl mount -b /dev/nvme0n1p4 -o ro
 
 ---
 
-## 五、清理记录(2026-10-12)
-
-按你的要求删净:`downloads/`(Chrome deb,137 MB)、`chrome-bookmarks.html`、`claude-code-update.sudoers`、`backup/`、`audit/`、`askpass-zenity.sh`、5 个陈旧的 `/tmp/FlClashSocket_*.sock`(保留在用的那个)、临时日志。**本目录从 137 MB 降到约 30 KB。**
-
-> 删掉的东西大多可从只读挂载的 Windows 盘重新取回(C 盘:`.claude` / `.claude.json`;D 盘:音频与脚本)。
-> 免密 sudo 的规则本体在 `/etc/sudoers.d/claude-code-update`,删片段文件不影响它。
-
----
-
-## 六、待办设计:GitHub/Gitee 双远端镜像(暂缓,2026-12-01 记)
+## 三、待办设计:GitHub/Gitee 双远端镜像(暂缓,2026-12-01 记)
 
 **状态:先不做。** 背景:本机仓库通常 GitHub / Gitee 各一份,希望任一方 push 后另一边自动跟上。
 

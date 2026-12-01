@@ -616,7 +616,7 @@ sudo reboot
 
 **为什么选 `2`**：只有 `2 = fkeysfirst` 是「直接按出标准 F 键」；`4 = fkeysdisabled` 是反向的（多媒体优先且 `Fn` 也拿不到 F 键）；`0 = disabled` 语义模糊，显式写 `2` 最稳。
 
-> 本机 `sudo` 是 `sudo-rs`、askpass 不可靠 —— 提权注意事项见 [99-TODO.md](99-TODO.md) §四。以上是在真实终端里跑的。
+> 本机 `sudo` 是 `sudo-rs`、askpass 不可靠 —— 提权注意事项见 [02-install-software.md](02-install-software.md) §五。以上是在真实终端里跑的。
 
 **验证结果**（重启后逐项核对）：
 

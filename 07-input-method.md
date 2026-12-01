@@ -36,7 +36,7 @@
 ## 三、安装过程(可复现)
 
 ```bash
-# 1. 装引擎(提权走 pkexec,本机 sudo 是 sudo-rs,见 99-TODO.md §四)
+# 1. 装引擎(提权走 pkexec,本机 sudo 是 sudo-rs,见 02-install-software.md §五)
 pkexec apt-get install -y ibus-rime
 
 # 2. 取雾凇词库
@@ -123,7 +123,6 @@ ibus restart
 2. **第一次在 ibus 里切到 rime,会触发一次完整部署 —— 别急着切走。**
    实测切太快(4 秒)那次部署没收尾;`rime_deployer --build` 重跑一次才干净。**看见 `finished updating schemas` 才算完。**
 
-3. **GNOME 右上角若没出现 Rime**:重新登录一次即可(重登是安全的,注意 `usermod -aG` 那种加组才需要重启,见 [99-TODO.md](99-TODO.md) §四)。
 
 4. **`squirrel.yaml` / `weasel.yaml` 是 macOS/Windows 前端的皮肤配置**,在 ibus 下无用但无害 —— 按官方清单照拷,保持与上游一致。
 

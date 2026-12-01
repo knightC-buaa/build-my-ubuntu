@@ -1,6 +1,6 @@
 # dotfiles 自动同步
 
-每小时把本机配置同步到本仓库的 `dotfiles/`，有变动才 commit；提交后由仓库的
+每小时把本机bash vscode claude配置同步到本仓库的 `dotfiles/`，有变动才 commit；提交后由仓库的
 `post-commit` 钩子 push 到远端。
 
 ## 映射表

@@ -32,7 +32,7 @@
 | 项 | 事实 |
 |---|---|
 | Linux Claude Code | `2.1.296`,npm 全局装于 `/usr/local/lib/node_modules/@anthropic-ai/claude-code`,由 `/usr/local/bin/claude` 软链到包内 `bin/claude.exe` |
-| 权限 | `/usr/local` 属 root 不可写,`sudo` 需密码 → 更新脚本走免密 sudo(本机 sudo 实为 **`sudo-rs`**,见 [99-TODO.md](99-TODO.md) §四) |
+| 权限 | `/usr/local` 属 root 不可写,`sudo` 需密码 → 更新脚本走免密 sudo(本机 sudo 实为 **`sudo-rs`**,见 [02-install-software.md](02-install-software.md) §五) |
 | 会话环境 | Wayland + GNOME,PipeWire active |
 | 可用播放器 | `pw-play`、`aplay`;**无** `paplay`/`ffplay`/`mpv` |
 | D 盘挂载点 | `/run/media/archer/4E5CA2D95CA2BB5B`(nvme0n1p4,只读) |
@@ -59,7 +59,7 @@
 ### 0. 安全网
 建 `build-my-ubuntu/{backup,audit}`;备份当前 `~/.claude/settings.json` 与 `~/.claude.json`。全程只读访问两个 Windows 挂载点。
 
-> 收尾时这两个目录已按你要求删除(原件在只读 Windows 盘上仍可取回)—— 见 [99-TODO.md](99-TODO.md) §五。
+> 收尾时这两个目录已按你要求删除(原件在只读 Windows 盘上仍可取回)—— 删除记录见 git 历史。
 
 ### 1. 从嵌套树里取走需要的,其余全删
 整棵 `~/.claude/.claude/` 里**只取 `CLAUDE.md`** → `~/.claude/CLAUDE.md`(全局规则:SSOT 原则 + 9 条编码准则)。

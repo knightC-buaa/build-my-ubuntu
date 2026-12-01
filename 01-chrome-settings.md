@@ -10,8 +10,8 @@
 - 版本:**Google Chrome 155.0.8059.39**
 - 装法:root 提权走 **`pkexec bash -c '...'`**(polkit 图形密码框)
   > 当时用的是 `SUDO_ASKPASS=… sudo -A`(zenity 密码框),但后来查明本机 `sudo` 是 **`sudo-rs`**,该通道**不可靠**。
-  > 脚本已删。提权现状见 [99-TODO.md](99-TODO.md) 与 [02-install-software.md](02-install-software.md) §五。
-- deb 装完即删(临时文件已随 `downloads/` 一起清理,见 [99-TODO.md](99-TODO.md))
+  > 脚本已删。提权现状见 [02-install-software.md](02-install-software.md) §五。
+- deb 装完即删(临时文件已随 `downloads/` 一起清理,见 git 历史)
 
 ## 2. 数据来源
 
