@@ -1,7 +1,7 @@
 # Chrome 安装、数据迁移与设置(2026-10-12)
 
 > 权威范围:Chrome 的**安装、数据迁移、扩展与设置(Stylus userstyle)、网络现状**。
-> 软件清单见 [2-install-software.md](2-install-software.md);待办见 [99-TODO.md](99-TODO.md)。
+> 软件清单见 [02-install-software.md](02-install-software.md);待办见 [99-TODO.md](99-TODO.md)。
 > 2026-11-16 由 `1-chrome-migration.md` 改名而来 —— 内容已从「迁移」扩到「Chrome 设置」,旧名兜不住。
 
 ## 1. 安装
@@ -10,7 +10,7 @@
 - 版本:**Google Chrome 155.0.8059.39**
 - 装法:root 提权走 **`pkexec bash -c '...'`**(polkit 图形密码框)
   > 当时用的是 `SUDO_ASKPASS=… sudo -A`(zenity 密码框),但后来查明本机 `sudo` 是 **`sudo-rs`**,该通道**不可靠**。
-  > 脚本已删。提权现状见 [99-TODO.md](99-TODO.md) 与 [2-install-software.md](2-install-software.md) §五。
+  > 脚本已删。提权现状见 [99-TODO.md](99-TODO.md) 与 [02-install-software.md](02-install-software.md) §五。
 - deb 装完即删(临时文件已随 `downloads/` 一起清理,见 [99-TODO.md](99-TODO.md))
 
 ## 2. 数据来源
@@ -137,7 +137,7 @@ div[contenteditable="true"] {
 - `font-feature-settings: "zero"` 与 VS Code 的 `'zero'` 是同一个 OpenType 特性,让 0 带斜杠,和字母 O 区分。
 - `white-space: pre` 保住代码块缩进;末尾那段对 `textarea` / `contenteditable` 的兜底把它们改回 `pre-wrap`,
   否则聊天输入框会被压成不换行。
-- 字体来源与卸载见 [2-install-software.md](2-install-software.md) §四「字体」;2:1 的判定依据见
-  [5-vscode-settings.md](5-vscode-settings.md) §十二。
+- 字体来源与卸载见 [02-install-software.md](02-install-software.md) §四「字体」;2:1 的判定依据见
+  [05-vscode-settings.md](05-vscode-settings.md) §十二。
 
 **回滚**:Stylus 管理面板删掉这条样式,或直接停用/卸载扩展。

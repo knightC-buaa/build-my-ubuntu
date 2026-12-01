@@ -20,7 +20,7 @@
 | 终端：复制 / 粘贴 | `Ctrl+C` **有选中=复制、无选中=中断**；`Ctrl+V`=粘贴 | §二 |
 | 终端：撤销 / 挂起 | **提示符处** `Ctrl+Z`=撤销；**程序运行时**照旧挂起 | §2.3 |
 | VS Code 集成终端 | 与 Ptyxis 同一套语义 | §2.10 |
-| 开机 | 自动拉起 Chrome / VS Code / Ptyxis / 微信 / MarkText（每 0.5s 拉起一个） | §三 |
+| 开机 | 自动拉起 Chrome / VS Code / Ptyxis / 微信 / MarkText / Thunderbird（每 0.5s 拉起一个） | §三 |
 | F 行（不按 `Fn`） | 按 F1–F12 出**标准功能键**；亮度/播放/音量退到 `Fn+` | §六 `fnmode=2` |
 | `Fn+F1`–`Fn+F12` | 苹果键位：亮度 / Exposé / Launchpad / 切输入源 / 中英 / 播放 / 音量 | §6.6 |
 | 风扇 | Linux 侧读不到也改不了 —— 用「挂起」绕过 | §四（存档备查） |
@@ -111,7 +111,7 @@ journalctl -b -g 'suspend entry|sleep state S3|returned from sleep' --no-pager
 ## 二、终端按键（Ctrl+C/V 复制粘贴、Ctrl+Z 撤销）
 
 > 状态：已完成（2026-10-13）。涉及两处 —— 终端模拟器（Ptyxis）与 shell（`~/.archer.bashrc`）。
-> 本节是**执行记录**，含「为什么这么改」和源码依据。`~/.archer.bashrc` 的逐段取舍归 [3-bash-config.md](3-bash-config.md)，本节只负责「终端按键」这一段。
+> 本节是**执行记录**，含「为什么这么改」和源码依据。`~/.archer.bashrc` 的逐段取舍归 [03-bash-config.md](03-bash-config.md)，本节只负责「终端按键」这一段。
 
 ### 2.1 需求与结论
 
@@ -330,7 +330,7 @@ VS Code 自带键绑定实测（解自 `/usr/share/code/.../workbench.desktop.ma
 > 状态：已装好，**待一次登录实测**（2026-10-14）。
 > 做法：**一个 autostart 条目 + 一个脚本**，不依赖任何 GNOME 扩展。
 
-### 3.1 两个文件，以及拉起的 5 个应用
+### 3.1 两个文件，以及拉起的 6 个应用
 
 | 路径 | 作用 |
 |---|---|
@@ -346,8 +346,9 @@ VS Code 自带键绑定实测（解自 `/usr/share/code/.../workbench.desktop.ma
 | 终端 | `ptyxis` | — | 不适用 |
 | 微信 | `wechat` | 它自己 | — |
 | MarkText | `marktext` | — | — |
+| Thunderbird | `thunderbird` | 它自己 | — |
 
-- **错峰**：脚本启动后每 0.5 秒拉起一个（Chrome → VS Code → Ptyxis → 微信 → MarkText），5 个共约 2.5 秒。目的是别让 5 个冷启动在同一瞬间一起抢 CPU。
+- **错峰**：脚本启动后每 0.5 秒拉起一个（Chrome → VS Code → Ptyxis → 微信 → MarkText → Thunderbird），6 个共约 3 秒。目的是别让 6 个冷启动在同一瞬间一起抢 CPU。
 - **关机那一半不需要做任何事** —— 应用自己就会存状态，所以既没有「关机时保存」这个动作，也不用去碰关机流程。
 - **Chrome 的「最大化」是它自己记住的状态**，不是脚本能决定的 —— 你哪天把它还原成小窗再关机，下次就是小窗回来。
 - **「上次开着哪几个」不成立**：脚本是固定清单，你昨天特意关掉的 Chrome，今天开机照样会自己回来。
@@ -410,7 +411,7 @@ rm ~/.local/bin/autostart-dev-apps.sh                  # 删脚本
 `~/.config/Code/User/settings.json` 末尾新增（原文件 46 键 → **47** 键）：
 
 ```jsonc
-// 开机自启脚本会把 VS Code 一起拉起（见 4-ubuntu-settings.md）：新窗口一律最大化
+// 开机自启脚本会把 VS Code 一起拉起（见 04-ubuntu-settings.md）：新窗口一律最大化
 "window.newWindowDimensions": "maximized"
 ```
 
@@ -419,7 +420,7 @@ rm ~/.local/bin/autostart-dev-apps.sh                  # 删脚本
 **副作用**：以后你从终端 `code .` 开的新窗口也会是最大化。
 
 > 文档职责：这一条的**存在与来由**记在这里；`settings.json` 整体的迁移与逐项适配记在
-> [5-vscode-settings.md](5-vscode-settings.md)（那边 §十 有指向本文的补记）。
+> [05-vscode-settings.md](05-vscode-settings.md)（那边 §十 有指向本文的补记）。
 
 ---
 

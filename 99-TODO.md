@@ -1,7 +1,7 @@
 # TODO —— 待办与环境须知
 
 > 本目录的**状态总览**。什么事实该去哪份文档查,见 [README.md](README.md)。
-> **版本号、装了哪些包这类明细不在这里记** —— 那是 [2-install-software.md](2-install-software.md) §四 的职责(SSOT 原则)。
+> **版本号、装了哪些包这类明细不在这里记** —— 那是 [02-install-software.md](02-install-software.md) §四 的职责(SSOT 原则)。
 
 ---
 
@@ -10,8 +10,8 @@
 | # | 事项 | 说明 |
 |---|---|---|
 | 1 | **密钥轮换** | 见下方 §三 |
-| 2 | **搁置的软件** | DBeaver / Bruno / KVM+virt-manager —— 作用已标注,要用时再装 → [2-install-software.md](2-install-software.md) §批次 3 |
-| 3 | **PS1 覆盖了 VTE 的 133 标记**(可选) | `~/.archer.bashrc` 末尾的 `PS1=` 把 VTE 集成加的 `OSC 133;A/B/D`、`133;D;$?` 全冲掉了(实测 0 次)。**既有问题,非本次引入**;状态显示仍走 `vte.shell.postexec`,影响有限 → [4-ubuntu-settings.md](4-ubuntu-settings.md) §2.8 |
+| 2 | **搁置的软件** | DBeaver / Bruno / KVM+virt-manager —— 作用已标注,要用时再装 → [02-install-software.md](02-install-software.md) §批次 3 |
+| 3 | **PS1 覆盖了 VTE 的 133 标记**(可选) | `~/.archer.bashrc` 末尾的 `PS1=` 把 VTE 集成加的 `OSC 133;A/B/D`、`133;D;$?` 全冲掉了(实测 0 次)。**既有问题,非本次引入**;状态显示仍走 `vte.shell.postexec`,影响有限 → [04-ubuntu-settings.md](04-ubuntu-settings.md) §2.8 |
 
 
 

@@ -4,7 +4,7 @@
 > 旧内容保留,因为 `~/.config/ibus/rime/` 仍在,随时可按 11 号文档回滚。
 >
 > **状态(历史):已配置(2026-10-13)。** 本文是**执行记录** —— 为什么选 ibus 而不是 fcitx5、怎么装的、怎么回滚。
-> **装了哪些包、版本号**归 [2-install-software.md](2-install-software.md) §四(SSOT);**配置现状以 `~/.config/ibus/rime/` 与 `gsettings` 实际值为准。**
+> **装了哪些包、版本号**归 [02-install-software.md](02-install-software.md) §四(SSOT);**配置现状以 `~/.config/ibus/rime/` 与 `gsettings` 实际值为准。**
 
 ---
 

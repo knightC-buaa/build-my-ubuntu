@@ -10,11 +10,11 @@
 > 需求原貌。**实际采用的完整清单见 §四**,下面的注记只说明原话后来是否被覆盖。
 
 1. 安装 chrome,并且试图去 windows 挂载的那些盘那边 找到 windows 下的 chrome 书签,插件,同步过来
-   → ✅ **已完成** → [1-chrome-settings.md](1-chrome-settings.md)
+   → ✅ **已完成** → [01-chrome-settings.md](01-chrome-settings.md)
 2. 其余的先放着 主要有这么几个: vscode,代理软件,markdown阅读/编辑器
    → ✅ **已扩展成 §四 的完整清单**(VS Code ✓、Markdown 用 Typora ✓;"代理软件"即已装的 FlClash)
 3. (追加)输入法增强:fcitx5-rime + 雾凇拼音;**微信**
-   → 微信 ✅ 已装;**输入法 ✅ 已配**(实测机器跑的是 ibus,改走 **ibus-rime** → [7-input-method.md](7-input-method.md))
+   → 微信 ✅ 已装;**输入法 ✅ 已配**(实测机器跑的是 ibus,改走 **ibus-rime** → [07-input-method.md](07-input-method.md))
 
 ## 二、取向(已与你确认)
 
@@ -63,7 +63,7 @@
 | **语音输入** | ✅ **完成**(2026-10-27)—— fcitx5-rime + fcitx5-vinput,见 §四「语音输入」 |
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
 | **3 暂缓** | 按你要求搁置(DBeaver / Bruno / KVM) |
-| **语音助手** | **已移除**(2026-11-16)—— 原 Newelle 1.6.0 + Ollama 0.40.6 + Qwen3.5 4B 连同依赖已清理,见 [10-newelle.md](10-newelle.md) §九 |
+| **语音助手** | **已移除**(2026-11-16)—— 原 Newelle 1.6.0 + Ollama 0.40.6 + Qwen3.5 4B 连同依赖已清理;原记录 `10-newelle.md` 已删除(git 历史可查),卸载清单见该文 §九 |
 | **AI 框架** | 待装 —— 环境已备好,PyTorch 见 §七 |
 
 **已装清单(实测版本):**
@@ -152,7 +152,7 @@ sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 - **回滚**:`pkexec dpkg -r p-monitor && rm -rf ~/.p-monitor`
 - **重编**(若哪天要):`cd ~/code/p-monitor && go mod tidy && mkdir -p debian/usr/share/p-monitor/assets && ./build-deb.sh && dpkg-deb --root-owner-group --build debian p-monitor_1.0.0_amd64.deb`
 
-> ⚠️ **风扇转速读不到,与 p-monitor 无关** —— 本机 hwmon 里**风扇与 PWM 通道为 0**(ASUS 用 ACPI OpRegion 占住 Super I/O 风扇口),详见 [4-ubuntu-settings.md](4-ubuntu-settings.md) §四。
+> ⚠️ **风扇转速读不到,与 p-monitor 无关** —— 本机 hwmon 里**风扇与 PWM 通道为 0**(ASUS 用 ACPI OpRegion 占住 Super I/O 风扇口),详见 [04-ubuntu-settings.md](04-ubuntu-settings.md) §四。
 > **编译期那 30 个 apt 包已全部卸净**(`-dev` 及 X11/GL/EGL/Vulkan 依赖链),`autoremove` 复核归零,卸后重启 p-monitor 实测 0 报错。
 
 ### 输入法说明(与最初预期有出入)
@@ -167,9 +167,9 @@ sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 
 > **2026-10-12** 两条路探明,你决定先放着。
 > **2026-10-13 已配好** —— `ibus-rime 1.6.0-1` + `iDvel/rime-ice` 词库,GNOME 输入源里**与智能拼音并存**。
-> 走 ibus 的决定性理由(实测本机 im-config 的 Wayland 集成是失效的)、安装步骤、按键、回滚 → **[7-input-method.md](7-input-method.md)**。
+> 走 ibus 的决定性理由(实测本机 im-config 的 Wayland 集成是失效的)、安装步骤、按键、回滚 → **[07-input-method.md](07-input-method.md)**。
 >
-> ⚠️ **2026-10-27 起主输入法已切到 fcitx5-rime + fcitx5-vinput**,ibus-rime 不再运行;7 号文档降为历史记录。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
+> ⚠️ **2026-10-27 起主输入法已切到 fcitx5-rime + fcitx5-vinput**,ibus-rime 不再运行;07 号文档降为历史记录。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
 
 ### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27
 
@@ -187,16 +187,16 @@ sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 ### 远程接入(Tailscale + OpenSSH + tmux)—— 2026-10-14/15
 
 需求:家里物理显示器前有人看着,本地 tmux 干活;**外出用手机 / 笔记本只读围观同一个 tmux**,必要时解锁。
-选型、安装步骤、只读机制、回滚 → **[9-remote-access.md](9-remote-access.md)**(本节只记"装了什么")。
+选型、安装步骤、只读机制、回滚 → **[09-remote-access.md](09-remote-access.md)**(本节只记"装了什么")。
 
 | 包 | 版本 | 来源 | 说明 |
 |---|---|---|---|
 | **`tailscale`** | `1.104.1` | **官方源** `pkgs.tailscale.com/stable/ubuntu resolute main` | Ubuntu 官方源里**没有**。`resolute` 分支实测存在,**不用**退到静态 tarball。签名指纹 `2596A99EAAB33821893C0A79458CA832957F5868`(与官方公布一致) |
 | `tailscale-archive-keyring` | `1.35.181` | 同上 | 随源一起装 |
 | `openssh-server` | `1:10.2p1-2ubuntu3.7` | apt | 走 **`ssh.socket` 按需激活**,不是常驻 `ssh.service` —— 改完配置要 `systemctl restart ssh.socket` |
-| `tmux` | `3.6a-2ubuntu0.1` | apt | 只读 / 可写靠**客户端 flag**,机制与原文更正见 9 号文档 §四 |
+| `tmux` | `3.6a-2ubuntu0.1` | apt | 只读 / 可写靠**客户端 flag**,机制与原文更正见 09 号文档 §四 |
 
-**改动的系统配置**(SSOT 在 9 号文档,这里只列落点):
+**改动的系统配置**(SSOT 在 09 号文档,这里只列落点):
 
 - `/etc/ssh/sshd_config.d/99-remote.conf` —— 新建的加固片段(纯密钥登录,不碰主配置)
 - `~/.tmux.conf` —— `window-size largest`
@@ -274,7 +274,7 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 
 > ⚠️ **本次没有立刻升级**,机器上仍是 `1.141.0`,等 timer 自然升。
 > 想马上到位:`pkexec apt-get install --only-upgrade -y code`(会弹 polkit 密码框)。
-> VS Code 那边的 `update.mode` 也一并调了(见 [5-vscode-settings.md](5-vscode-settings.md) §四),免得它每次启动自查、弹一个"等你手点"的更新提示 —— 而那条路正好是本机不稳的提权路径。
+> VS Code 那边的 `update.mode` 也一并调了(见 [05-vscode-settings.md](05-vscode-settings.md) §四),免得它每次启动自查、弹一个"等你手点"的更新提示 —— 而那条路正好是本机不稳的提权路径。
 
 ### 字体(Sarasa Mono SC)—— 2026-11-16
 
@@ -289,7 +289,7 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 - 验证:`fc-list | grep "Sarasa Mono SC"` 认出 4 个;32px 下实测 ASCII 16px / 中文 32px。
 - **回滚**:`rm -rf ~/.local/share/fonts/sarasa-mono-sc && fc-cache -f`
 
-用途与取舍见 [5-vscode-settings.md](5-vscode-settings.md) §十二、[1-chrome-settings.md](1-chrome-settings.md) §7。
+用途与取舍见 [05-vscode-settings.md](05-vscode-settings.md) §十二、[01-chrome-settings.md](01-chrome-settings.md) §7。
 
 ### 批次 0 —— 地基(先装,后面全靠它)
 
@@ -358,7 +358,7 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 
 ### 语音助手(已移除)
 
-2026-11-16 已卸载 Newelle、Ollama、Vosk 模型及 Flatpak 运行时。原安装与配置记录见 [10-newelle.md](10-newelle.md)(SSOT),卸载清单见该文 §九。
+2026-11-16 已卸载 Newelle、Ollama、Vosk 模型及 Flatpak 运行时。原安装与配置记录 `10-newelle.md` 已删除(git 历史可查),卸载清单见该文 §九。
 
 ---
 

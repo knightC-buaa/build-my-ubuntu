@@ -3,7 +3,7 @@
 > **状态:已配置,关键路径全部实测(2026-10-15);真机(Android)已实际接入 —— 经 tailnet 与经局域网两条路都通。**
 > 本文是**执行记录** —— 为什么这么选、怎么装的、
 > 只读机制到底怎么用,以及**对起草稿三处错误的更正**。
-> **装了哪些包、版本号、来源**归 [2-install-software.md](2-install-software.md) §四(SSOT);
+> **装了哪些包、版本号、来源**归 [02-install-software.md](02-install-software.md) §四(SSOT);
 > **配置现状以 `~/.tmux.conf`、`/etc/ssh/sshd_config.d/99-remote.conf`、`ufw status` 的实际值为准。**
 
 ---

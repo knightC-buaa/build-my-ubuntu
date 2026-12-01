@@ -1,8 +1,8 @@
 # 语音输入:fcitx5-rime + fcitx5-vinput
 
 > **状态:已配置并实测通过(2026-10-27)。** 本文是当前输入法与语音输入的**执行记录**。
-> 装了哪些包、版本号归 [2-install-software.md](2-install-software.md) §四(SSOT);配置现状以 `~/.config/fcitx5/`、`~/.local/share/fcitx5/rime/`、`~/.config/vinput/config.json` 和 `gsettings` 实际值为准。
-> 旧的 ibus-rime 记录保留在 [7-input-method.md](7-input-method.md)(历史)。
+> 装了哪些包、版本号归 [02-install-software.md](02-install-software.md) §四(SSOT);配置现状以 `~/.config/fcitx5/`、`~/.local/share/fcitx5/rime/`、`~/.config/vinput/config.json` 和 `gsettings` 实际值为准。
+> 旧的 ibus-rime 记录保留在 [07-input-method.md](07-input-method.md)(历史)。
 
 ## 一、需求与结论
 
@@ -38,7 +38,7 @@
 
 ## 三、安装与切换(可复现)
 
-1. 安装 `fcitx5-vinput` 的 Ubuntu 24.04 amd64 deb(版本与 sha256 见 [2-install-software.md](2-install-software.md) §四;下载后与 GitHub Release API 的 `digest` 核对):
+1. 安装 `fcitx5-vinput` 的 Ubuntu 24.04 amd64 deb(版本与 sha256 见 [02-install-software.md](02-install-software.md) §四;下载后与 GitHub Release API 的 `digest` 核对):
    ```bash
    pkexec dpkg -i fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb
    ```
@@ -177,7 +177,7 @@ systemctl --user restart vinput-daemon.service
 - 2026-10-27 全部实测通过:fcitx5-rime 唯一输入法、Shift 原样上屏+中英切换、Enter 原样上屏、Rime 半角标点、语音半角、微信输入。
 - **微信**:旧进程(07:26 启动)带着 `XMODIFIERS=@im=ibus`/`QT_IM_MODULE=ibus`,切换后连不上 fcitx5;用 `~/.local/share/applications/wechat.desktop` 注入 `XMODIFIERS=@im=fcitx`、`QT_IM_MODULE=fcitx`、`QT_IM_MODULES=fcitx`、`GTK_IM_MODULE=fcitx` 后正常;`fcitx5-diagnose` 可见 `program:wechat frontend:dbus`。
 - **Kimpanel**:已安装 `kimpanel@kde.org` 并加入 `org.gnome.shell enabled-extensions`;2026-10-27 注销重登录后复验为 `ACTIVE`,GNOME Shell(Activities / Alt+F2)的输入法面板已接管。
-- `Ctrl+Space` 触发键在只有 `rime` 一个输入法时不生效;中英切换用 Shift。`Fn+F6` 的 ibus 结论已过时(见 [4-ubuntu-settings.md](4-ubuntu-settings.md) §六)。
+- `Ctrl+Space` 触发键在只有 `rime` 一个输入法时不生效;中英切换用 Shift。`Fn+F6` 的 ibus 结论已过时(见 [04-ubuntu-settings.md](04-ubuntu-settings.md) §六)。
 - VS Code/Electron:已设 XSettings `Gtk/IMModule=fcitx`;若仍不能上屏,再给 VS Code 单独设 `GTK_IM_MODULE=fcitx` 或调整 Wayland 启动参数。
 - `environment.d` 要重新登录后才彻底生效;当前会话因为 fcitx5 已接管 IBus,可以先用。
 

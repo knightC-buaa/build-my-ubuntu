@@ -16,6 +16,7 @@
 | §十 | 补记:开机自启相关的 `window.newWindowDimensions` |
 | **§十一** | **补记:AI 补全的两个来源与三档切换(`use-*`)、快捷键现状** |
 | **§十二** | **补记:等宽字体与 0/O 区分(`editor.fontFamily` / `fontLigatures`)** |
+| **§十三** | **补记:Alt+Tab 切回后 webview 输入框被 VSCode 菜单抢焦点(`customMenuBarAltFocus` / `enableMenuBarMnemonics`)** |
 
 ---
 
@@ -94,7 +95,7 @@ machineId 是**每台机器**独有的 —— 说明云端那份扩展列表是*
 `remote.SSH.remotePlatform{centos-7, alma-10}`、`security.workspace.trust.untrustedFiles: open`、各类字号、`workbench.colorTheme: "Dark+"` 等。
 
 > **2026-10-17 补改**:`update.mode` 由迁移来的 `"start"` 改为 **`"manual"`**。
-> 起因:本机升级已改由 apt 每日自动执行(机制、落点、验证见 [2-install-software.md](2-install-software.md) §四「VS Code 自动更新」,SSOT 在那里),
+> 起因:本机升级已改由 apt 每日自动执行(机制、落点、验证见 [02-install-software.md](02-install-software.md) §四「VS Code 自动更新」,SSOT 在那里),
 > 那就不必让它每次启动自查、再弹一个「可下载更新」**等你手点** —— 而手点下去走的是 `@vscode/sudo-prompt` 提权,正是本机最不稳的那条路。
 > `manual` 只是关掉自动检查,**手动入口保留**:需要时从「帮助 → 检查更新」自查。
 > 改完**未重启即生效**(实测日志):`update#ctor - manual checks only; automatic updates are disabled by user preference`。
@@ -224,7 +225,7 @@ clang-format 从**被格式化文件所在目录逐级向上**查找,最近的�
 `settings.json` 末尾新增一个键（**46 → 47** 键）：
 
 ```jsonc
-// 开机自启脚本会把 VS Code 一起拉起（见 4-ubuntu-settings.md）：新窗口一律最大化
+// 开机自启脚本会把 VS Code 一起拉起（见 04-ubuntu-settings.md）：新窗口一律最大化
 "window.newWindowDimensions": "maximized"
 ```
 
@@ -235,7 +236,7 @@ clang-format 从**被格式化文件所在目录逐级向上**查找,最近的�
 **副作用**：以后从终端 `code .` 开的新窗口也会是最大化。
 
 > 本文 §四/§七 里的「**46** 键」是 **2026-10-13 迁移当时**的快照，不改写；现状以本节为准。
-> 开机自启那一节（含那条设置的正文） → [4-ubuntu-settings.md](4-ubuntu-settings.md) §3.6。
+> 开机自启那一节（含那条设置的正文） → [04-ubuntu-settings.md](04-ubuntu-settings.md) §3.6。
 
 ---
 
@@ -323,7 +324,13 @@ Continue 的四个坑(逐条对着 `out/extension.js` 核对,不是照抄文档)
 | 键 | 命令 | 说明 |
 |---|---|---|
 | `shift+enter` | `workbench.action.terminal.sendSequence` | 终端里发送 `ESC\r`(换行,不提交) |
-| `ctrl+c` / `ctrl+v` | 终端 `copySelection` / `paste` | 与 GUI、Ptyxis 同一套语义(背景见 [4-ubuntu-settings.md](4-ubuntu-settings.md) §二) |
+| `ctrl+c` / `ctrl+v` | 终端 `copySelection` / `paste` | 与 GUI、Ptyxis 同一套语义(背景见 [04-ubuntu-settings.md](04-ubuntu-settings.md) §二) |
+| `ctrl+f12`(仅 C/C++) | `editor.action.revealDeclaration` | 跳转到**声明**(头文件原型)。C++ 里原本无 implementation provider,Ctrl+F12 是空转,零代价 |
+
+该键的 `when` 为 `editorTextFocus && editorHasDeclarationProvider && (editorLangId == cpp || editorLangId == c)`:
+语言限定保证 Java/TS 等其他语言仍落到默认的 Ctrl+F12 = Go to Implementation。
+不用 `alt+shift+f12`:被内置 `references-view` 扩展的「查找所有引用」占用;
+不用 `ctrl+alt+f12`:Linux 下 `ctrl+alt+F1~F12` 会触发 VT 切换。
 
 **本次删除的两个键**(2026-10-16):
 
@@ -364,7 +371,7 @@ Continue 的四个坑(逐条对着 `out/extension.js` 核对,不是照抄文档)
 
 1. 表格填充本身就算错 —— 按「中文 2 格、ASCII 1 格」量,边框 91 格,字节行 98 格(多 7),括线 81 格(少 10)。
 2. 编辑器字体的中英宽度比不是 2:1 —— 见下两节。
-3. 浏览器侧页面写死了字体栈 —— 见 [1-chrome-settings.md](1-chrome-settings.md) §7。
+3. 浏览器侧页面写死了字体栈 —— 见 [01-chrome-settings.md](01-chrome-settings.md) §7。
 
 ### 2. 改前的实际字体
 
@@ -397,4 +404,68 @@ Continue 的四个坑(逐条对着 `out/extension.js` 核对,不是照抄文档)
 
 - 验证:编辑器里打开含中文的等宽表格,列边界对齐;`fc-list | grep "Sarasa Mono SC"` 能列出 4 个字重。
 - 回滚:注释掉上述两行即回到 VS Code 默认。字体的安装与卸载见
-  [2-install-software.md](2-install-software.md) §四「字体」。
+  [02-install-software.md](02-install-software.md) §四「字体」。
+
+## 十三、补记:Alt+Tab 切回后 webview 输入框被 VSCode 菜单抢焦点(2026-12-01)
+
+### 1. 症状
+
+在 Claude Code 扩展的输入框(webview)里打字,Alt+Tab 切到浏览器再切回 VSCode,
+焦点看起来仍在输入框;用中文输入法(fcitx5)时,前两个字母能进组合,后续字符却被
+VSCode 当成快捷键/菜单操作拦截。不是每次必现。
+
+### 2. 根因
+
+不是 Claude 扩展的中文输入法逻辑,也不是输入法本身。Alt+Tab 切回时,桌面只把
+「Alt 松开」事件交给 VSCode,Tab 被桌面拿走;VSCode 的自定义标题栏菜单把这次 Alt
+当成「单独按了一下 Alt」,把键盘焦点从 webview 抢到菜单栏。webview 里的光标和输入法
+候选窗可能还在,所以看着像焦点没丢,实际后续 keydown 已经进了菜单系统。
+
+本机环境:VSCode 1.148.0(原生 Wayland,`--ozone-platform=wayland`)、
+Claude Code 扩展 2.1.332、fcitx5 5.1.19。
+
+- 最小复现:[microsoft/vscode#349659](https://github.com/microsoft/vscode/issues/349659)
+  用一个无脚本的 webview + `<textarea>` 就能复现,说明与具体扩展无关。
+- 同环境报告:[anthropics/claude-code#95114](https://github.com/anthropics/claude-code/issues/95114)
+  (Linux/Wayland + custom title bar)与本机一致;另一个 webview 扩展
+  [openai/codex#27480](https://github.com/openai/codex/issues/27480) 是同症状。
+- Claude 扩展侧的跟踪 issue:[anthropics/claude-code#104127](https://github.com/anthropics/claude-code/issues/104127)
+  仍 open,扩展无法根治。
+
+### 3. 改动(两行,`~/.config/Code/User/settings.json` 以实际文件为准)
+
+```jsonc
+"window.customMenuBarAltFocus": false,
+"window.enableMenuBarMnemonics": false,
+```
+
+- 第1条关掉「Alt 单击聚焦菜单栏」;第2条关掉 Alt+字母的菜单助记键。
+- 副作用:Alt 不再打开菜单,Alt+字母菜单快捷键失效;F10 和鼠标菜单仍可用。
+- 回滚:删除上述两行并重载窗口。
+- `window.titleBarStyle` 仍为默认 `custom`,窗口外观不变。
+- 这两行在 `>>> vscode-ai-mode >>>` 受管块之外,`use-*` 不会覆盖;它与补全模式无关,
+  不需要改 `~/.local/bin/vscode-ai-mode` 脚本。
+
+### 4. 验证
+
+1. `Ctrl+Shift+P` → **Developer: Reload Window**。
+2. Claude 输入框打字 → Alt+Tab 到浏览器 → Alt+Tab 切回 → 不点鼠标,直接输中文拼音。
+3. 预期:焦点留在输入框,后续拼音不再被菜单拦截。
+
+状态:两行配置已落位;真实的 Alt+Tab 操作需在桌面会话里完成,本记录未代做实测。
+验证后若有效,在本节补一句结果即可;若无效,按下一节处理。
+
+### 5. 若仍复现(备选,按强度排序)
+
+1. 加 `"window.titleBarStyle": "native"`:这是
+   [microsoft/vscode#311819](https://github.com/microsoft/vscode/issues/311819)
+   里多人确认有效的更强规避;代价是窗口变成系统原生标题栏。
+2. 切回后先按一下 Ctrl(清掉残留 Alt 状态),或点一下输入框;不改配置的临时办法。
+3. 若中文输入法本身仍有异常(候选框/组合丢失),可让 VSCode 走 XWayland:
+   `code --ozone-platform=x11`。
+
+参考:[anthropics/claude-code#95114](https://github.com/anthropics/claude-code/issues/95114)、
+[anthropics/claude-code#104127](https://github.com/anthropics/claude-code/issues/104127)、
+[microsoft/vscode#349659](https://github.com/microsoft/vscode/issues/349659)、
+[microsoft/vscode#311819](https://github.com/microsoft/vscode/issues/311819)、
+[openai/codex#27480](https://github.com/openai/codex/issues/27480)。

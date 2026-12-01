@@ -49,10 +49,10 @@
 | `gitgraph` | **保留** | 系统未定义,本条为净增 |
 | `pypreprocess_script` | **删** | 指向 Windows 路径 `/c/Users/Administrator/scripts/...` |
 | 自定义 `PS1` | **保留** | 覆盖 Ubuntu 默认;用 `\W`(仅末级目录名,不显示全路径) |
-| **终端按键 region**(Ctrl+Z 撤销 / tty `SUSP` 切换) | **新增**(本机独有,2026-10-13) | 与 Windows 源无关。用 `PROMPT_COMMAND` + `PS0` 两个钩子做「提示符处撤销、程序运行时照旧挂起」→ 机制、源码依据、取舍与回滚见 **[4-ubuntu-settings.md](4-ubuntu-settings.md)** |
+| **终端按键 region**(Ctrl+Z 撤销 / tty `SUSP` 切换) | **新增**(本机独有,2026-10-13) | 与 Windows 源无关。用 `PROMPT_COMMAND` + `PS0` 两个钩子做「提示符处撤销、程序运行时照旧挂起」→ 机制、源码依据、取舍与回滚见 **[04-ubuntu-settings.md](04-ubuntu-settings.md)** |
 
 > ⚠️ 上表「自定义 PS1」那一行有个**已知副作用**:`~/.archer.bashrc` 末尾的 `PS1=` 会整个覆盖 VTE 集成包好的提示符,
-> 导致 `OSC 133;D/$?`、`133;A`、`133;B` 标记丢失(2026-10-13 实测 0 次)。属于既有问题,详见 [4-ubuntu-settings.md](4-ubuntu-settings.md) §2.8。
+> 导致 `OSC 133;D/$?`、`133;A`、`133;B` 标记丢失(2026-10-13 实测 0 次)。属于既有问题,详见 [04-ubuntu-settings.md](04-ubuntu-settings.md) §2.8。
 
 ## 四、claude-auto(经你明确同意后保留)
 
