@@ -194,6 +194,7 @@ systemctl --user restart vinput-daemon.service
 - 2026-12-03 已关联手机并启用云服务:`status` 的 `paired` / `cloud_enabled` / `native_sync` / `snapshot_download` 均为 true。云候选/词库同步/语音会把拼音或录音发到腾讯服务器。
 - 语音:长按 **右 Alt** 说话,松开上屏;`Esc` 放弃。旧 vinput 的「短按开/关」「命令面板」「语音改选中文本」在微信引擎里没有。
 - 标点:微信拼音默认**英文标点**(`AlwaysEnglishPunctuation=True`,对齐旧 rime 的 `ascii_punct=1`);**没有** `Ctrl+Shift+3` 那样的临时切换热键。
+- 语音标点:服务器返回的是全角标点,已在 `cloud/语音识别.py` 的 `parse_response` 里加半角转换(映射同旧 vinput);补丁备份 `~/backup/wetype-migration-2026-12-03/voice-halfwidth.patch`。`AlwaysEnglishPunctuation` 只管键盘输入,语音靠这个补丁;更新 vtype 后需重新应用并重建 AppImage。
 - 回退:`~/backup/wetype-migration-2026-12-03/rollback.sh`(恢复只含 rime 的 profile,再 `AppImage uninstall --user`)。完整备份与手动步骤见该目录 `README.md`。vinput 若要恢复:`systemctl --user enable --now vinput-daemon.service`。
 - 安装/卸载:`~/src/vtype-linux/WeTypeIME-Engine-x86_64.AppImage install|uninstall --user`;卸载会保留词库和身份,彻底清理见备份目录。
 

@@ -196,6 +196,7 @@ Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt �
 | 当前状态 | **唯一输入法**(`DefaultIM=wetype-im`,组内只有 `wetype-im`);rime 仍装但不在组里,vinput 服务已停用 |
 | 云服务 | 2026-12-03 已关联手机:`paired/cloud_enabled/native_sync/snapshot_download` 均为 true |
 | 语音键 | 长按 **右 Alt**,松开上屏;`Esc` 放弃 |
+| 语音标点 | 本地补丁 `cloud/语音识别.py` 把服务器返回的全角标点转半角(补丁存于备份目录) |
 | 回退 | `~/backup/wetype-migration-2026-12-03/rollback.sh`;恢复 vinput:`systemctl --user enable --now vinput-daemon.service` |
 
 自检 `test_bionic_daemon.py` PASS;候选抽查见 [11-voice-input.md](11-voice-input.md) §十一。云候选/词库同步需关联手机,当前未启用。
