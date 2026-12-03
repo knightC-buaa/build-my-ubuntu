@@ -166,7 +166,7 @@ wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §
 | **fcitx5-rime** | 换框架。功能更全(自定义短语/皮肤/更多方案),但要改 GTK/QT/`XMODIFIERS` 环境变量 + `im-config -n fcitx5` + **注销重登** | ❌ 未采 |
 
 > **2026-10-13** 曾配 `ibus-rime 1.6.0-1` + `iDvel/rime-ice`;相关安装记录已删除,ibus 整套(含引擎)与旧配置也于 2026-12-03 卸载清理。
-> ⚠️ **2026-10-27 起主输入法已切到 fcitx5-rime + fcitx5-vinput**,ibus-rime 不再运行。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
+> ⚠️ **2026-10-27 起主输入法切到 fcitx5-rime + fcitx5-vinput**;2026-12-03 又改为**微信拼音**(vtype-linux),rime 保留安装、vinput 已停用。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
 
 ### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27(已停用)
 
@@ -181,7 +181,7 @@ wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §
 | Vinput provider | `wetype-stream` 1.0.0 | vinput-registry | 微信输入法流式(非官方协议,无需 key);语音输出已本地转半角标点;长期建议换 `xfyun-stream` 等正式 API |
 | GNOME 扩展 `kimpanel@kde.org` | 92 | extensions.gnome.org | 输入法面板;已安装并启用(`ACTIVE`),重登录后已复验 |
 
-安装、切换、热键、provider 配置、备份与回滚 → **[11-voice-input.md](11-voice-input.md)**(本节只记"装了什么")。
+vinput 的历史配置见本节;当前输入法与回退 → **[11-voice-input.md](11-voice-input.md)**(本节只记"装了什么")。
 
 ### 微信拼音(vtype-linux)—— 2026-12-03
 
@@ -199,7 +199,7 @@ Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt �
 | 语音标点 | 本地补丁 `cloud/语音识别.py` 把服务器返回的全角标点转半角(补丁存于备份目录) |
 | 回退 | `~/backup/wetype-migration-2026-12-03/rollback.sh`;恢复 vinput:`systemctl --user enable --now vinput-daemon.service` |
 
-自检 `test_bionic_daemon.py` PASS;候选抽查见 [11-voice-input.md](11-voice-input.md) §十一。云候选/词库同步需关联手机,当前未启用。
+自检 `test_bionic_daemon.py` PASS;2026-12-03 已关联手机,云候选/词库同步/语音均已启用。安装注意、个性化配置与回退见 [11-voice-input.md](11-voice-input.md)。
 
 ### 远程接入(Tailscale + OpenSSH + tmux)—— 2026-10-14/15
 
