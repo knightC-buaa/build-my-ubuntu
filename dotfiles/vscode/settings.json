@@ -27,9 +27,9 @@
   // 关闭全局默认格式化器（可选，避免冲突）
   "editor.defaultFormatter": null,
   // ========== 按语言指定格式化器 ==========
-  // Python 专属配置：指定 autopep8 为默认格式化器
+  // Python 专属配置：YAPF（行尾注释按列对齐；样式见仓库根 .style.yapf）
   "[python]": {
-    "editor.defaultFormatter": "ms-python.black-formatter",
+    "editor.defaultFormatter": "eeyore.yapf",
     // 保存时自动格式化（和你之前想要的效果一致）
     "editor.formatOnSave": true,
   },
