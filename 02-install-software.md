@@ -14,7 +14,7 @@
 2. 其余的先放着 主要有这么几个: vscode,代理软件,markdown阅读/编辑器
    → ✅ **已扩展成 §四 的完整清单**(VS Code ✓、Markdown 用 Typora ✓;"代理软件"即已装的 FlClash)
 3. (追加)输入法增强:fcitx5-rime + 雾凇拼音;**微信**
-   → 微信 ✅ 已装;**输入法 ✅ 已配**(实测机器跑的是 ibus,改走 **ibus-rime** → [07-input-method.md](07-input-method.md))
+   → 微信 ✅ 已装;**输入法 ✅ 已配**(当前实现见 [11-voice-input.md](11-voice-input.md))
 
 ## 二、取向(已与你确认)
 
@@ -81,7 +81,7 @@ code 1.141.0   go 1.26.0   python3 3.14.4   pip 25.1.1   httpie 3.2.4
 uv 0.13.0   rustc / cargo 1.99.0   rustup 1.29.1
 typora 0.11.18-1   marktext 0.23.0   wechat 4.1.13.23   wps-office 12.1.2.28080
 okular 25.12.3   pdfarranger 1.13.0   xournalpp 1.3.3   flameshot 13.3.0
-copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5 5.1.19(在用)   fcitx5-vinput 2.4.2(在用)   fcitx5-rime 5.1.13(在用)   ibus-rime 1.6.0(历史,已停用)
+copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5 5.1.19(在用)   fcitx5-vinput 2.4.2(在用)   fcitx5-rime 5.1.13(在用)
 p-monitor 1.0.0(性能监控;上游无 release,自己编的 deb —— 见 §四「性能监控(p-monitor)」)
 tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(远程接入 —— 见 §四)
 sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
@@ -162,14 +162,11 @@ sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 
 | 路线 | 当时的评估 | 结局 |
 |---|---|---|
-| **ibus-rime** | 保留现有 ibus,只加 Rime 引擎 + 雾凇词库。**不用注销、零框架风险**。`ibus-rime 1.6.0-1` 可用 | ✅ **采用** |
+| **ibus-rime** | 保留现有 ibus,只加 Rime 引擎 + 雾凇词库。**不用注销、零框架风险**。`ibus-rime 1.6.0-1` 可用 | ✅ 当时采用;**2026-12-03 已卸载** |
 | **fcitx5-rime** | 换框架。功能更全(自定义短语/皮肤/更多方案),但要改 GTK/QT/`XMODIFIERS` 环境变量 + `im-config -n fcitx5` + **注销重登** | ❌ 未采 |
 
-> **2026-10-12** 两条路探明,你决定先放着。
-> **2026-10-13 已配好** —— `ibus-rime 1.6.0-1` + `iDvel/rime-ice` 词库,GNOME 输入源里**与智能拼音并存**。
-> 走 ibus 的决定性理由(实测本机 im-config 的 Wayland 集成是失效的)、安装步骤、按键、回滚 → **[07-input-method.md](07-input-method.md)**。
->
-> ⚠️ **2026-10-27 起主输入法已切到 fcitx5-rime + fcitx5-vinput**,ibus-rime 不再运行;07 号文档降为历史记录。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
+> **2026-10-13** 曾配 `ibus-rime 1.6.0-1` + `iDvel/rime-ice`;相关安装记录已删除,ibus 整套(含引擎)与旧配置也于 2026-12-03 卸载清理。
+> ⚠️ **2026-10-27 起主输入法已切到 fcitx5-rime + fcitx5-vinput**,ibus-rime 不再运行。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
 
 ### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27
 
@@ -325,7 +322,7 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 | **WPS Office** | 官方 deb —— ⚠️ **必须用 Chrome 点官网下载按钮** | 版本 **12.1.2.28080**。直链对 wget/curl 一律 **403**(整站按客户端指纹拦截,换 UA/Referer/加不加代理都无效),只有真浏览器能过。细节见 §六 |
 | **Typora(旧版免费)** | **archive.org  Wayback 快照**(见 §六) | **0.11.18 = 最后一版免费**。官网直链已 **404**(主动下架,非被墙);域名本身也被 DNS 污染(`face:b00c`),须走代理。快照已核实 **200 OK / 70,282,052 字节** |
 | **MarkText** | GitHub Release 官方 deb | **2026-11-13 已装 0.23.0**。开源 Markdown 编辑器,详见 §四「MarkText」 |
-| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎实为 `ibus-rime`** | 原计划 `fcitx5-rime`,2026-10-13 **改走 `ibus-rime`**(理由见 §四),词库落在 `~/.config/ibus/rime/`。**2026-10-27 配置复制到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为唯一输入法使用** → [11-voice-input.md](11-voice-input.md) |
+| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎 `fcitx5-rime`** | 中期曾用 `ibus-rime`(2026-10-13),2026-10-27 配置迁到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为唯一输入法使用;ibus 整套(含 `ibus-rime`)及旧配置已于 2026-12-03 删除 → [11-voice-input.md](11-voice-input.md) |
 | **fcitx5-vinput** | GitHub Release `ubuntu24.04_amd64.deb` | 2026-10-27 装;主输入法最终为 fcitx5-rime(复用 rime-ice),语音走微信输入法流式 → [11-voice-input.md](11-voice-input.md) |
 | **微信** | 官方 deb(`weixin.qq.com` Linux 版) | 官方原生版,非 Wine |
 | QQ | 官方 deb(`im.qq.com`) | ○ |

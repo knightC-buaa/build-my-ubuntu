@@ -2,7 +2,6 @@
 
 > **状态:已配置并实测通过(2026-10-27)。** 本文是当前输入法与语音输入的**执行记录**。
 > 装了哪些包、版本号归 [02-install-software.md](02-install-software.md) §四(SSOT);配置现状以 `~/.config/fcitx5/`、`~/.local/share/fcitx5/rime/`、`~/.config/vinput/config.json` 和 `gsettings` 实际值为准。
-> 旧的 ibus-rime 记录保留在 [07-input-method.md](07-input-method.md)(历史)。
 
 ## 一、需求与结论
 
@@ -65,7 +64,7 @@
    mkdir -p ~/.local/share/fcitx5
    cp -a ~/.config/ibus/rime ~/.local/share/fcitx5/rime
    ```
-   fcitx5-rime 的用户目录固定为 `~/.local/share/fcitx5/rime`。复制的是原 `~/.config/ibus/rime`(rime-ice + THUOCL + 自定义短语 + `*.custom.yaml`)。复制后确认:
+   fcitx5-rime 的用户目录固定为 `~/.local/share/fcitx5/rime`。复制的是原 `~/.config/ibus/rime`(rime-ice + THUOCL + 自定义短语 + `*.custom.yaml`;该目录已于 2026-12-03 随 ibus 整套卸载而删除,此步仅作历史记录)。复制后确认:
    - `build/default.yaml` 里有 `Shift_R: commit_code`、`Control+Alt+space`
    - `build/rime_ice.schema.yaml` 里有 `ascii_punct reset: 1`
 6. 输入法组 `~/.config/fcitx5/profile` 只保留 `rime`:
@@ -151,18 +150,7 @@ systemctl --user restart vinput-daemon.service
 
 ## 八、备份与一键回滚
 
-### 8.1 回到 ibus-rime
-
-```bash
-~/backup/fcitx5-migration-backup/rollback.sh
-```
-
-然后**注销并重新登录**。脚本会停止 fcitx5/vinput、删除自启和环境变量、移除微信专用启动项、恢复 provider 原脚本、恢复输入源为 `[('ibus','rime')]`、恢复 XSettings、把 Kimpanel 从 enabled-extensions 移除、重启 ibus。
-
-- 不自动卸载 `fcitx5-vinput`;需要时 `pkexec dpkg -r fcitx5-vinput`。
-- `~/.config/fcitx5`、`~/.local/share/fcitx5/rime`、`~/.config/vinput`、`~/.local/share/vinput` 会保留。
-
-### 8.2 回到 fcitx5-pinyin
+### 8.1 回到 fcitx5-pinyin
 
 ```bash
 ~/backup/fcitx5-pinyin-before-rime/rollback.sh

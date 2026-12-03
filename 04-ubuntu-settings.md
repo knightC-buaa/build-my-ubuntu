@@ -661,7 +661,7 @@ sudo reboot
 | `Fn+F3` | `XF86LaunchA` | 128 | 120 `KEY_SCALE`「AL Compiz Scale (Expose)」 | 显示所有窗口（Exposé） | ⛔ 无反应 —— GNOME 没绑这个 sym |
 | `Fn+F4` | `XF86LaunchB` | 212 | 204 `KEY_ALL_APPLICATIONS`「AC Desktop Show All Applications」 | 显示应用（Launchpad） | ⛔ 无反应 —— 同上 |
 | `Fn+F5` | `Super_L`(133) + `space`(65) | 133 / 65 | 125 `KEY_LEFTMETA` / 57 `KEY_SPACE` | GNOME 切换输入源 | ⚠️ 绑定在，但**当前只配了 1 个输入源**，切无可切 → 无感 |
-| `Fn+F6` | `Control_L`(37) + `space`(65) | 37 / 65 | 29 `KEY_LEFTCTRL` / 57 `KEY_SPACE` | ibus 中英切换（Rime） | ❓ **未实测**，见 §6.7 |
+| `Fn+F6` | `Control_L`(37) + `space`(65) | 37 / 65 | 29 `KEY_LEFTCTRL` / 57 `KEY_SPACE` | 中英切换（当时为 ibus-rime） | ❓ **未实测**，见 §6.7 |
 | `Fn+F7` | `XF86AudioPrev` | 173 | 165 `KEY_PREVIOUSSONG` | 上一曲 | ✅ 生效 |
 | `Fn+F8` | `XF86AudioPlay` | 172 | 164 `KEY_PLAYPAUSE` | 播放 / 暂停 | ✅ 生效 |
 | `Fn+F9` | `XF86AudioNext` | 171 | 163 `KEY_NEXTSONG` | 下一曲 | ✅ 生效 |
@@ -679,7 +679,7 @@ org.gnome.desktop.wm.keybindings switch-input-source           ['<Super>space', 
 org.freedesktop.ibus.general.hotkey  trigger                   ['Control+space', 'Zenkaku_Hankaku', ...]
 ```
 
-   本机 `ibus-daemon` + `ibus-rime` 在跑。**`Fn+F5` 无感的原因**：`org.gnome.desktop.input-sources sources` 只有一项 `[('ibus', 'rime')]` —— 切换输入源要在多个源之间循环，只配一个就是空操作（`mru-sources` 里还留着 `libpinyin`、`xkb:cn` 的历史记录，说明以前配过、后来删了）。
+   当时本机 `ibus-daemon` + `ibus-rime` 在跑。**`Fn+F5` 无感的原因**：`org.gnome.desktop.input-sources sources` 只有一项 `[('ibus', 'rime')]` —— 切换输入源要在多个源之间循环，只配一个就是空操作（`mru-sources` 里还留着 `libpinyin`、`xkb:cn` 的历史记录，说明以前配过、后来删了）。当前已改用 fcitx5，ibus 整套(含 ibus-rime)于 2026-12-03 卸载，见 [11-voice-input.md](11-voice-input.md)。
 
 3. **press 被吞的规律**：F1/F2/F7/F8/F9/F11/F12 在 `wev` 里**只有 `released`、没有 `pressed`**；F3/F4/F10 则是完整的 press+release。F3/F4 无绑定 → 完整，这条自洽；**[推断]** 其余是命中了 keybinding 的键，press 被 mutter 消费、release 仍转发给客户端（形态与修复前普通 F5 完全一致）。
 
