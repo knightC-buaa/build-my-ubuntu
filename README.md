@@ -15,7 +15,7 @@
 | [04-ubuntu-settings.md](04-ubuntu-settings.md) | 日常使用设置 | **电源/休眠、终端按键、开机自启、键盘 F 行与 `Fn` 层、风扇(存档)** |
 | [05-vscode-settings.md](05-vscode-settings.md) | VS Code:迁移 + 后续全部配置**记录** | **`~/.config/Code`、`~/.continue`、`use-*` 补全切换:来源、逐项适配、快捷键、AI 补全开关** |
 | [09-remote-access.md](09-remote-access.md) | 远程接入配置记录 | **Tailscale + tmux 只读围观:选型、安装、只读机制、回滚** |
-| [11-voice-input.md](11-voice-input.md) | 语音输入配置记录 | **fcitx5-rime + fcitx5-vinput:选型、安装、热键、云端 ASR、回滚** |
+| [11-voice-input.md](11-voice-input.md) | 输入法与语音输入记录 | **微信拼音(vtype-linux)+ fcitx5-rime/vinput:选型、安装、热键、云端 ASR、回滚** |
 | [dotfiles/MAPPING.md](dotfiles/MAPPING.md) | dotfiles 路径与本机真实映射 | 机器路径 ↔ 仓库路径的 SSOT |
 
 > 原则:每个事实只在一处维护,其他文档**引用**而不复制(见 `~/.claude/CLAUDE.md` 的 SSOT 规则)。

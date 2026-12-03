@@ -12,7 +12,7 @@
 1. 安装 chrome,并且试图去 windows 挂载的那些盘那边 找到 windows 下的 chrome 书签,插件,同步过来
    → ✅ **已完成** → [01-chrome-settings.md](01-chrome-settings.md)
 2. 其余的先放着 主要有这么几个: vscode,代理软件,markdown阅读/编辑器
-   → ✅ **已扩展成 §四 的完整清单**(VS Code ✓、Markdown 用 Typora ✓;"代理软件"即已装的 FlClash)
+   → ✅ **已扩展成 §四 的完整清单**(VS Code ✓、Markdown 用 MarkText ✓;"代理软件"即已装的 FlClash)
 3. (追加)输入法增强:fcitx5-rime + 雾凇拼音;**微信**
    → 微信 ✅ 已装;**输入法 ✅ 已配**(当前实现见 [11-voice-input.md](11-voice-input.md))
 
@@ -23,7 +23,7 @@
 | 定位 | **开发 + 轻度办公** |
 | 开发方向 | **C/C++/Go/Rust 系统层** + **Python/AI 训练推理** |
 | 办公套件 | **WPS Office** |
-| Markdown | **VS Code(必装,读代码/开 shell 都从这出发)** + **旧版免费 Typora** |
+| Markdown | **VS Code(必装,读代码/开 shell 都从这出发)** + **MarkText** |
 | 安装渠道 | **优先 apt + 官方 deb**;实在没有才退而求其次(flatpak / AppImage / 源码编译) |
 | 桌面 | GNOME + **Wayland**(老软件的托盘图标、全局快捷键在 Wayland 下行为不同,装完要实测) |
 
@@ -58,8 +58,9 @@
 |---|---|
 | **0 地基** | ✅ **完成**(36 个包) |
 | **1 开发** | ✅ **完成** —— VS Code / Go / Python / uv / Rust |
-| **2 办公** | ✅ **完成** —— WPS 12.1.2.28080 / Typora 0.11.18 / MarkText 0.23.0（2026-11-13）/ 微信 4.1.13.23 / PDF · 截图 · 剪贴板 · 播放器 |
+| **2 办公** | ✅ **完成** —— WPS 12.1.2.28080 / MarkText 0.23.0（2026-11-13）/ 微信 4.1.13.23 / PDF · 截图 · 剪贴板 · 播放器 |
 | **2 输入法** | ✅ **完成**(2026-10-13)—— ibus-rime + 雾凇拼音;**2026-10-27 已切到 fcitx5-rime**,见 §四「语音输入」 |
+| **输入法(当前)** | ✅ **完成**(2026-12-03)—— 默认改为**微信拼音**(vtype-linux),fcitx5-rime 保留备用,见 §四「微信拼音」 |
 | **语音输入** | ✅ **完成**(2026-10-27)—— fcitx5-rime + fcitx5-vinput,见 §四「语音输入」 |
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
 | **3 暂缓** | 按你要求搁置(DBeaver / Bruno / KVM) |
@@ -79,12 +80,13 @@ gnome-tweaks 49.0   gnome-shell-extension-manager 0.6.5
 docker 29.1.3   docker-compose-v2 2.40.3
 code 1.141.0   go 1.26.0   python3 3.14.4   pip 25.1.1   httpie 3.2.4
 uv 0.13.0   rustc / cargo 1.99.0   rustup 1.29.1
-typora 0.11.18-1   marktext 0.23.0   wechat 4.1.13.23   wps-office 12.1.2.28080
+marktext 0.23.0   wechat 4.1.13.23   wps-office 12.1.2.28080
 okular 25.12.3   pdfarranger 1.13.0   xournalpp 1.3.3   flameshot 13.3.0
 copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5 5.1.19(在用)   fcitx5-vinput 2.4.2(在用)   fcitx5-rime 5.1.13(在用)
 p-monitor 1.0.0(性能监控;上游无 release,自己编的 deb —— 见 §四「性能监控(p-monitor)」)
 tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(远程接入 —— 见 §四)
 sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
+wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §四「微信拼音」)
 ```
 
 **踩到的坑:**
@@ -96,8 +98,6 @@ sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 - **Rust 官方源极慢**(`static.rust-lang.org` 是 Fastly,3.5 分钟连 `rustup-init` 都没下完)。改用 **USTC 镜像** `RUSTUP_DIST_SERVER=https://mirrors.ustc.edu.cn/rust-static` 才装上。
 - 同时写了 **`~/.cargo/config.toml`** 指向 **rsproxy.cn** sparse 索引(已实测能拉包),否则国内 `cargo build` 会卡死。回滚:删掉该文件。
 - **腾讯系 `dldir1v6.qq.com` 直连不通**(微信/QQ 的下载域),必须挂代理。
-- **Typora 0.11.18 零依赖**(包里没有 `Depends` 字段),所以在 26.04 上装得很干净。
-  sha256:`a202935a754c4b7344cc947db143e12885e4a716ca5f70f607f0318c346bb6c6`
 - **`thunderbird` 在 26.04 的 apt 包是 snap 壳**(`2:1snap1-0ubuntu5`),装了会拉起 snap,与你"优先 apt/deb"的取向不符 → 暂缓。
 - **WPS 的 `libcups2` / `libglib2.0-0` 不是真缺失,是 t64 改名**(Ubuntu 24.04 起:`libglib2.0-0` → `libglib2.0-0t64`,`libcups2` → `libcups2t64`)。这两个包**声明了 `Provides` 旧名字**,所以 apt 能自动满足 —— 直接 `apt-get install -y ./wps.deb` 就装上了,**不需要改包、也不需要 `--force-depends`**。
   WPS sha256:`2fa999f60a71e21093ab49ef6d7f61d7668c844bfebf30907d2c290e460f9be0`
@@ -174,12 +174,27 @@ sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 |---|---|---|---|
 | `fcitx5` | `5.1.19-1` | apt(原有) | 现在作为主输入法框架运行;自带 `ibusfrontend`,接管 GNOME Wayland 的 `org.freedesktop.IBus` |
 | `fcitx5-vinput` | `2.4.2-1` | GitHub Release `fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb` | 语音输入插件;sha256 与 GitHub Release API 的 `digest` 一致;依赖仅 `fcitx5`,包内无 maintainer script |
-| `fcitx5-rime` | `5.1.13-1` | apt(原有) | **当前唯一输入法**;复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
+| `fcitx5-rime` | `5.1.13-1` | apt(原有) | **备用输入法**(2026-12-03 起默认改为微信拼音);复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
 | `fcitx5-chinese-addons` | `5.1.12-1` | apt(原有) | pinyin 回退方案,当前不启用 |
 | Vinput provider | `wetype-stream` 1.0.0 | vinput-registry | 微信输入法流式(非官方协议,无需 key);语音输出已本地转半角标点;长期建议换 `xfyun-stream` 等正式 API |
 | GNOME 扩展 `kimpanel@kde.org` | 92 | extensions.gnome.org | 输入法面板;已安装并启用(`ACTIVE`),重登录后已复验 |
 
 安装、切换、热键、provider 配置、备份与回滚 → **[11-voice-input.md](11-voice-input.md)**(本节只记"装了什么")。
+
+### 微信拼音(vtype-linux)—— 2026-12-03
+
+Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt 包,装在用户目录。
+
+| 项 | 内容 |
+|---|---|
+| 来源 | GitHub `zhl-HFUT/vtype-linux`,commit `c1cb167`(非腾讯官方) |
+| 组成 | 微信输入法 3.5.4 APK(官方服务器下载、SHA-256 校验)+ 本机打补丁的 ARM64 引擎,经 `qemu-aarch64` 跑在 x86_64 |
+| 安装 | `./WeTypeIME-Engine-x86_64.AppImage install --user`;源码与 AppImage 在 `~/src/vtype-linux` |
+| 落点 | 引擎 `~/.local/lib/wetype-ime/arm64/`(190 MB);Fcitx5 插件 `~/.local/lib/fcitx5/libfcitx5-wetype.so`;输入法项 `wetype-im` |
+| 当前状态 | 已设为默认(`DefaultIM=wetype-im`);rime 保留在同组,`Ctrl+Space` 切换 |
+| 回退 | `~/backup/wetype-migration-2026-12-03/rollback.sh` |
+
+自检 `test_bionic_daemon.py` PASS;候选抽查见 [11-voice-input.md](11-voice-input.md) §十一。云候选/词库同步需关联手机,当前未启用。
 
 ### 远程接入(Tailscale + OpenSSH + tmux)—— 2026-10-14/15
 
@@ -320,9 +335,8 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 | 项目 | 来源 | 说明 |
 |---|---|---|
 | **WPS Office** | 官方 deb —— ⚠️ **必须用 Chrome 点官网下载按钮** | 版本 **12.1.2.28080**。直链对 wget/curl 一律 **403**(整站按客户端指纹拦截,换 UA/Referer/加不加代理都无效),只有真浏览器能过。细节见 §六 |
-| **Typora(旧版免费)** | **archive.org  Wayback 快照**(见 §六) | **0.11.18 = 最后一版免费**。官网直链已 **404**(主动下架,非被墙);域名本身也被 DNS 污染(`face:b00c`),须走代理。快照已核实 **200 OK / 70,282,052 字节** |
 | **MarkText** | GitHub Release 官方 deb | **2026-11-13 已装 0.23.0**。开源 Markdown 编辑器,详见 §四「MarkText」 |
-| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎 `fcitx5-rime`** | 中期曾用 `ibus-rime`(2026-10-13),2026-10-27 配置迁到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为唯一输入法使用;ibus 整套(含 `ibus-rime`)及旧配置已于 2026-12-03 删除 → [11-voice-input.md](11-voice-input.md) |
+| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎 `fcitx5-rime`** | 中期曾用 `ibus-rime`(2026-10-13),2026-10-27 配置迁到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为中文输入法使用(2026-12-03 起默认改为微信拼音,rime 保留备用);ibus 整套(含 `ibus-rime`)及旧配置已于 2026-12-03 删除 → [11-voice-input.md](11-voice-input.md) |
 | **fcitx5-vinput** | GitHub Release `ubuntu24.04_amd64.deb` | 2026-10-27 装;主输入法最终为 fcitx5-rime(复用 rime-ice),语音走微信输入法流式 → [11-voice-input.md](11-voice-input.md) |
 | **微信** | 官方 deb(`weixin.qq.com` Linux 版) | 官方原生版,非 Wine |
 | QQ | 官方 deb(`im.qq.com`) | ○ |
@@ -394,7 +408,7 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 
 ### 要绕一下 ⚠️
 
-**1. WPS Office —— 只有浏览器能下**
+**WPS Office —— 只有浏览器能下**
 
 - 官网 `linux.wps.cn` 可达,页面里挖出真实直链:
   `https://wps-linux-personal.wpscdn.cn/wps/download/ep/Linux2023/28080/wps-office_12.1.2.28080.AK.preread.sw.Personal_765474_amd64.deb`
@@ -405,17 +419,6 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 - **解法:在 Chrome 里打开 `https://linux.wps.cn/` 点「立即下载」**,文件落到 `~/下载`。之后我再接手装。
 - ✅ **2026-10-12 已完成**:你下到 `~/下载/wps-office_12.1.2.28080.AK.preread.sw.Personal_765474_amd64.deb`(572 MB),
   我用 `apt-get install -y ./xxx.deb` 装好。依赖里的 `libcups2`/`libglib2.0-0` 是 t64 改名问题,apt 靠 `Provides` 自动解决(见 §四 踩坑)。
-
-**2. Typora 0.11.18 —— 官方已下架,走存档**
-
-- `download.typora.io` 被 **DNS 污染**(解析到 Meta 的 `2a03:2880:...:face:b00c`),但**走代理可正常解析连接** —— 说明污染只在直连时生效
-- 然而目标文件返回 **404**:官方**主动下架**了旧版,不是墙的问题
-- **可用来源:Internet Archive 快照**(已核实 `200 OK`,70,282,052 字节 ≈ 67 MB,与官方 0.11.18 deb 体积吻合):
-  ```
-  https://web.archive.org/web/20220518163411if_/https://download.typora.io/linux/typora_0.11.18_amd64.deb
-  ```
-- ⚠️ **需要你拍板**:归档二进制**无法与官方哈希比对**(Typora 当年没发布 linux deb 的 checksum)。来源是正规档案馆,但严格来说属于"来源可信、完整性不可验证"。你接受我就下。
-- 旁证:你 Windows 上那个 Typora 是 **2021-11-17** 的构建,正是 0.11.x 免费版,与诉求一致。
 
 ### 走不通 ✗
 

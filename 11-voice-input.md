@@ -1,14 +1,16 @@
-# 语音输入:fcitx5-rime + fcitx5-vinput
+# 输入法与语音输入:微信拼音(vtype-linux) + fcitx5-rime/vinput
 
 > **状态:已配置并实测通过(2026-10-27)。** 本文是当前输入法与语音输入的**执行记录**。
 > 装了哪些包、版本号归 [02-install-software.md](02-install-software.md) §四(SSOT);配置现状以 `~/.config/fcitx5/`、`~/.local/share/fcitx5/rime/`、`~/.config/vinput/config.json` 和 `gsettings` 实际值为准。
+>
+> **2026-12-03 起默认输入法改为「微信拼音」(vtype-linux)。** fcitx5-rime 保留在同一输入法组里做备用;安装、自检与回退见 §十一。下文 rime/vinput 内容仍有效。
 
 ## 一、需求与结论
 
 要微信输入法那种体验:按住某键持续语音转文字,点按进入/退出;中文要云端级准确率和延迟。最终采用:
 
 - **fcitx5** 作为输入法框架(GNOME Wayland 下接管 `org.freedesktop.IBus`)
-- **fcitx5-rime** 作为唯一中文输入法,复用原有 rime-ice/THUOCL 配置
+- **fcitx5-rime** 作为当时唯一中文输入法,复用原有 rime-ice/THUOCL 配置(2026-12-03 起默认改为「微信拼音」,Rime 保留备用)
 - **fcitx5-vinput** 提供语音输入,ASR 走**微信输入法(WeType)流式**
 - 微信单独注入 fcitx5 环境,解决旧进程连不上输入法的问题
 
@@ -178,3 +180,15 @@ systemctl --user restart vinput-daemon.service
 - WayType:<https://www.nuget.org/packages/waytype>
 - 微信输入法流式 provider README:<https://github.com/xifan2333/vinput-registry/tree/main/resources/providers/wetype/streaming>
 - Kimpanel 扩展:<https://extensions.gnome.org/extension/261/kimpanel/>
+
+---
+
+## 十一、微信拼音(vtype-linux)—— 2026-12-03
+
+默认输入法现在是 **微信拼音**:Fcitx5 插件里跑微信输入法官方 Android 3.5.4 引擎(第三方移植 [zhl-HFUT/vtype-linux](https://github.com/zhl-HFUT/vtype-linux),commit `c1cb167`)。rime 仍装在同一输入法组里,`Ctrl+Space` 切换。
+
+- 落点:引擎 `~/.local/lib/wetype-ime/arm64/`(190 MB);插件 `~/.local/lib/fcitx5/libfcitx5-wetype.so`;输入法项 `wetype-im`;`~/.config/fcitx5/profile` 的 `DefaultIM=wetype-im`。
+- 自检:`test_bionic_daemon.py` → PASS;`wetype-demo` 抽查 `nihao`→你好、`nihaoma`→你好吗、`jintiantianqi`→今天天气、`wobuzhidao`→我不知道。
+- 云候选、个人词库同步、语音输入要先用手机微信输入法扫码关联(六位关联码);启用后会把正在输入的拼音/录音发到腾讯服务器。当前**未启用**。
+- 回退:`~/backup/wetype-migration-2026-12-03/rollback.sh`(恢复只含 rime 的 profile,再 `AppImage uninstall --user`)。完整备份与手动步骤见该目录 `README.md`。
+- 安装/卸载:`~/src/vtype-linux/WeTypeIME-Engine-x86_64.AppImage install|uninstall --user`;卸载会保留词库和身份,彻底清理见备份目录。
