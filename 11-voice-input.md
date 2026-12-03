@@ -3,7 +3,7 @@
 > **状态:已配置并实测通过(2026-10-27)。** 本文是当前输入法与语音输入的**执行记录**。
 > 装了哪些包、版本号归 [02-install-software.md](02-install-software.md) §四(SSOT);配置现状以 `~/.config/fcitx5/`、`~/.local/share/fcitx5/rime/`、`~/.config/vinput/config.json` 和 `gsettings` 实际值为准。
 >
-> **2026-12-03 起默认输入法改为「微信拼音」(vtype-linux)。** fcitx5-rime 保留在同一输入法组里做备用;安装、自检与回退见 §十一。下文 rime/vinput 内容仍有效。
+> **2026-12-03 起输入法组只保留「微信拼音」(vtype-linux);fcitx5-rime 与 fcitx5-vinput 仍安装但不启用。** 当前按键、云服务与回退见 §十一;下文 rime/vinput 内容作为历史/备用保留。
 
 ## 一、需求与结论
 
@@ -88,7 +88,9 @@
 > ⚠️ 改 fcitx5 配置时先停 fcitx5。运行中的实例退出时会把内存配置写回,覆盖手改的文件(2026-10-27 踩过)。
 > pinyin 阶段的配置(`ActiveByDefault`、`QuickPhraseKey`、标点插件 `Enabled=False`)已不再使用;pinyin 备份见 §八。
 
-## 四、当前按键
+## 四、当前按键(rime/vinput,历史)
+
+> ⚠️ 2026-12-03 起输入法组只留微信拼音,下表是 rime/vinput 时代的按键;当前按键见 §十一。
 
 | 功能 | 键 |
 |---|---|
@@ -185,10 +187,24 @@ systemctl --user restart vinput-daemon.service
 
 ## 十一、微信拼音(vtype-linux)—— 2026-12-03
 
-默认输入法现在是 **微信拼音**:Fcitx5 插件里跑微信输入法官方 Android 3.5.4 引擎(第三方移植 [zhl-HFUT/vtype-linux](https://github.com/zhl-HFUT/vtype-linux),commit `c1cb167`)。rime 仍装在同一输入法组里,`Ctrl+Space` 切换。
+默认且唯一输入法是 **微信拼音**:Fcitx5 插件里跑微信输入法官方 Android 3.5.4 引擎(第三方移植 [zhl-HFUT/vtype-linux](https://github.com/zhl-HFUT/vtype-linux),commit `c1cb167`)。rime 与 vinput 仍安装,但已不在输入法组/已停用。
 
-- 落点:引擎 `~/.local/lib/wetype-ime/arm64/`(190 MB);插件 `~/.local/lib/fcitx5/libfcitx5-wetype.so`;输入法项 `wetype-im`;`~/.config/fcitx5/profile` 的 `DefaultIM=wetype-im`。
+- 落点:引擎 `~/.local/lib/wetype-ime/arm64/`(190 MB);插件 `~/.local/lib/fcitx5/libfcitx5-wetype.so`;输入法项 `wetype-im`;`~/.config/fcitx5/profile` 只含 `wetype-im`。
 - 自检:`test_bionic_daemon.py` → PASS;`wetype-demo` 抽查 `nihao`→你好、`nihaoma`→你好吗、`jintiantianqi`→今天天气、`wobuzhidao`→我不知道。
-- 云候选、个人词库同步、语音输入要先用手机微信输入法扫码关联(六位关联码);启用后会把正在输入的拼音/录音发到腾讯服务器。当前**未启用**。
-- 回退:`~/backup/wetype-migration-2026-12-03/rollback.sh`(恢复只含 rime 的 profile,再 `AppImage uninstall --user`)。完整备份与手动步骤见该目录 `README.md`。
+- 2026-12-03 已关联手机并启用云服务:`status` 的 `paired` / `cloud_enabled` / `native_sync` / `snapshot_download` 均为 true。云候选/词库同步/语音会把拼音或录音发到腾讯服务器。
+- 语音:长按 **右 Alt** 说话,松开上屏;`Esc` 放弃。旧 vinput 的「短按开/关」「命令面板」「语音改选中文本」在微信引擎里没有。
+- 标点:微信拼音默认**英文标点**(`AlwaysEnglishPunctuation=True`,对齐旧 rime 的 `ascii_punct=1`);**没有** `Ctrl+Shift+3` 那样的临时切换热键。
+- 回退:`~/backup/wetype-migration-2026-12-03/rollback.sh`(恢复只含 rime 的 profile,再 `AppImage uninstall --user`)。完整备份与手动步骤见该目录 `README.md`。vinput 若要恢复:`systemctl --user enable --now vinput-daemon.service`。
 - 安装/卸载:`~/src/vtype-linux/WeTypeIME-Engine-x86_64.AppImage install|uninstall --user`;卸载会保留词库和身份,彻底清理见备份目录。
+
+### 当前按键(微信拼音)
+
+| 功能 | 键 |
+|---|---|
+| 中英切换 | 轻敲左/右 `Shift`(微信引擎内部切换) |
+| 拼音原样上屏 | `Enter` |
+| 选词/上屏 | 数字键、空格 |
+| 翻页 | `-` / `=`(也支持方向键、PgUp/PgDn) |
+| 语音 | 长按右 `Alt`,松开上屏;`Esc` 放弃 |
+| 标点 | 默认英文标点,无临时切换热键 |
+| 输入法开关 | 组内只有微信拼音,`Ctrl+Space` 不再切换 |

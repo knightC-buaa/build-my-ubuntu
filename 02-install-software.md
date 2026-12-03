@@ -168,13 +168,15 @@ wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §
 > **2026-10-13** 曾配 `ibus-rime 1.6.0-1` + `iDvel/rime-ice`;相关安装记录已删除,ibus 整套(含引擎)与旧配置也于 2026-12-03 卸载清理。
 > ⚠️ **2026-10-27 起主输入法已切到 fcitx5-rime + fcitx5-vinput**,ibus-rime 不再运行。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
 
-### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27
+### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27(已停用)
+
+> 2026-12-03 起微信拼音自带语音接管,`vinput-daemon` 已停用;本节保留为历史与备用配置。
 
 | 包/组件 | 版本 | 来源 | 说明 |
 |---|---|---|---|
 | `fcitx5` | `5.1.19-1` | apt(原有) | 现在作为主输入法框架运行;自带 `ibusfrontend`,接管 GNOME Wayland 的 `org.freedesktop.IBus` |
-| `fcitx5-vinput` | `2.4.2-1` | GitHub Release `fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb` | 语音输入插件;sha256 与 GitHub Release API 的 `digest` 一致;依赖仅 `fcitx5`,包内无 maintainer script |
-| `fcitx5-rime` | `5.1.13-1` | apt(原有) | **备用输入法**(2026-12-03 起默认改为微信拼音);复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
+| `fcitx5-vinput` | `2.4.2-1` | GitHub Release `fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb` | 语音输入插件;sha256 与 GitHub Release API 的 `digest` 一致;依赖仅 `fcitx5`,包内无 maintainer script。**2026-12-03 已停用服务**,由微信拼音自带语音替代(包未卸载) |
+| `fcitx5-rime` | `5.1.13-1` | apt(原有) | 仍安装,**2026-12-03 起不在输入法组**(默认改为微信拼音);复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
 | `fcitx5-chinese-addons` | `5.1.12-1` | apt(原有) | pinyin 回退方案,当前不启用 |
 | Vinput provider | `wetype-stream` 1.0.0 | vinput-registry | 微信输入法流式(非官方协议,无需 key);语音输出已本地转半角标点;长期建议换 `xfyun-stream` 等正式 API |
 | GNOME 扩展 `kimpanel@kde.org` | 92 | extensions.gnome.org | 输入法面板;已安装并启用(`ACTIVE`),重登录后已复验 |
@@ -191,8 +193,10 @@ Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt �
 | 组成 | 微信输入法 3.5.4 APK(官方服务器下载、SHA-256 校验)+ 本机打补丁的 ARM64 引擎,经 `qemu-aarch64` 跑在 x86_64 |
 | 安装 | `./WeTypeIME-Engine-x86_64.AppImage install --user`;源码与 AppImage 在 `~/src/vtype-linux` |
 | 落点 | 引擎 `~/.local/lib/wetype-ime/arm64/`(190 MB);Fcitx5 插件 `~/.local/lib/fcitx5/libfcitx5-wetype.so`;输入法项 `wetype-im` |
-| 当前状态 | 已设为默认(`DefaultIM=wetype-im`);rime 保留在同组,`Ctrl+Space` 切换 |
-| 回退 | `~/backup/wetype-migration-2026-12-03/rollback.sh` |
+| 当前状态 | **唯一输入法**(`DefaultIM=wetype-im`,组内只有 `wetype-im`);rime 仍装但不在组里,vinput 服务已停用 |
+| 云服务 | 2026-12-03 已关联手机:`paired/cloud_enabled/native_sync/snapshot_download` 均为 true |
+| 语音键 | 长按 **右 Alt**,松开上屏;`Esc` 放弃 |
+| 回退 | `~/backup/wetype-migration-2026-12-03/rollback.sh`;恢复 vinput:`systemctl --user enable --now vinput-daemon.service` |
 
 自检 `test_bionic_daemon.py` PASS;候选抽查见 [11-voice-input.md](11-voice-input.md) §十一。云候选/词库同步需关联手机,当前未启用。
 
