@@ -6,7 +6,7 @@
 
 | 文档 | 是什么 | 权威范围(SSOT) |
 |---|---|---|
-| [automation/README.md](automation/README.md) | bash vscode claude 配置每小时同步 | cron 行、同步脚本、日志与回滚 |
+| [automation/README.md](automation/README.md) | dotfiles 同步 + 新机器恢复 | `setup.sh`、同步方向、cron、日志与回滚 |
 | **[99-TODO.md](99-TODO.md)** | **入口** —— 待办 + 环境须知 | 还没做的事、环境须知(pip 的 PEP 668、加组后需重启) |
 | [00-claude-config.md](00-claude-config.md) | Claude Code 配置重建**记录** | `~/.claude` 的来源、结构与决策依据 |
 | [01-chrome-settings.md](01-chrome-settings.md) | Chrome 安装、数据迁移与设置 | **Chrome 的设置:安装、数据迁移、扩展与 Stylus userstyle、网络现状** |

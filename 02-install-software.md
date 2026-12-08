@@ -65,7 +65,6 @@
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
 | **3 暂缓** | 按你要求搁置(DBeaver / Bruno / KVM) |
 | **语音助手** | **已移除**(2026-11-16)—— 原 Newelle 1.6.0 + Ollama 0.40.6 + Qwen3.5 4B 连同依赖已清理;原记录 `10-newelle.md` 已删除(git 历史可查),卸载清单见该文 §九 |
-| **AI 框架** | 待装 —— 环境已备好,PyTorch 见 §七 |
 
 **已装清单(实测版本):**
 
@@ -83,7 +82,6 @@ uv 0.13.0   rustc / cargo 1.99.0   rustup 1.29.1
 marktext 0.23.0   wechat 4.1.13.23   wps-office 12.1.2.28080
 okular 25.12.3   pdfarranger 1.13.0   xournalpp 1.3.3   flameshot 13.3.0
 copyq 13.0.0   vlc 3.0.23   mpv 0.41.0   fcitx5 5.1.19(在用)   fcitx5-vinput 2.4.2(在用)   fcitx5-rime 5.1.13(在用)
-p-monitor 1.0.0(性能监控;上游无 release,自己编的 deb —— 见 §四「性能监控(p-monitor)」)
 tailscale 1.104.1   openssh-server 1:10.2p1-2ubuntu3.7   tmux 3.6a-2ubuntu0.1(远程接入 —— 见 §四)
 sarasa-mono-sc 1.0.43(用户级字体,中英 2:1 —— 见 §四「字体」)
 wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §四「微信拼音」)
@@ -107,53 +105,6 @@ wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §
   **Wingdings 2 / 3 你 Windows 上也没有**,真遇到再说。
   - 回滚:`rm -rf ~/.local/share/fonts/wps-compat && fc-cache -f`
   - 注:这几个是微软字体,仅供本机自用,别外传。
-
-### 性能监控(p-monitor)—— 源码编译(2026-10-13)
-
-你最初点名 **CoreX HW Monitor**。查证后它**只有 Flatpak 一条渠道**(`io.github.edewin.corex`,已核实 flatpakref 与 Flathub 签名),而本机没装 flatpak —— 为它铺 flatpak + Flathub 源 + Qt6 runtime 要 **1.5–2 GB**。你据此改点名 **p-monitor**,体量小得多,代价是**得自己编**。
-
-| | CoreX HW Monitor(弃) | **p-monitor(采用)** |
-|---|---|---|
-| 渠道 | 仅 Flatpak(Flathub) | GitHub 源码,自己编出 `.deb` |
-| 体积 | 约 1.5–2 GB(含 Qt6 runtime) | 源码 46 MB;运行期零新增依赖 |
-| 形态 | 悬浮窗 + HWiNFO 式传感器树 + 历史曲线 | **纯托盘文字**:`HDD / RAM / CPU / GPU` 四行 |
-| GPU 数据源 | 支持 AMD/NVIDIA | `nvidia-smi`(本机 RTX 3060 Ti 实测可用) |
-
-**结果**:`p-monitor 1.0.0` → `/usr/bin/p-monitor`。托盘显示磁盘、内存、CPU(含温度)、GPU(含温度),5 秒刷新,开机自启(`systemctl --user`,已 `enabled`)。
-
-**上游有 6 处缺陷,逐个绕开:**
-
-| # | 缺陷 | 现象 | 处理 |
-|---|---|---|---|
-| 1 | README 的「From GitHub Releases (Recommended)」是**空头支票** | 仓库 **0 个 release**,`/releases/latest` 直接跳 `/releases`,页面写 "There aren't any releases here" | 改走**源码编译** |
-| 2 | 仓库**根本没提交 `go.sum`** | `go build` 报 `missing go.sum entry` ×7 | `go mod tidy` 生成 |
-| 3 | `debian/…/assets/` 是**空目录** | Git 存不了空目录 → `cp: 目标…没有那个文件或目录` | `mkdir -p` 补上 |
-| 4 | unit 缺 `WorkingDirectory=`,而代码用**相对路径**读图标(`filepath.Join("assets", …)`) | 图标全量加载失败,**连托盘图标都出不来**(`open /home/archer/assets/icon.png`) | unit 里加 `WorkingDirectory=/usr/share/p-monitor` |
-| 5 | unit 的 `XDG_RUNTIME_DIR=/run/user/%i` **写错** | `%i` 在非实例化用户 unit 里展开为空 → 覆盖成 `/run/user/` | 删掉该行,交由用户管理器给正确值 |
-| 6 | `postinst`/`prerm` 以 `systemctl --user …` **结尾且不吞退出码** | root 身份连不上用户总线 → 退出码 1 → **dpkg 直接中止安装** | 两条命令加 `\|\| true`;服务改由用户手动 `systemctl --user enable --now` |
-
-> 另外两处顺手修正:
-> - **`Depends` 原本写的是 8 个 `-dev` 包**(编译期头文件!)—— 改成实际运行库 `libc6, libgl1, libx11-6`(由 `readelf -d` 取直接依赖)。否则卸掉编译包会让 p-monitor 变「依赖破损」。
-> - `dpkg-deb` 非 root 构建会把包内文件记成 `1000:1000`,用 **`--root-owner-group`** 重打,避免 `/usr/bin/p-monitor` 可被非 root 覆写。
-
-**修掉的 bug:托盘多出一行 `iGPU 1: n/a`**
-
-`pkg/gpu/gpu.go` 判定核显用的是**对整份 `lspci -v` 输出**做全局 `Contains("VGA") && (Contains("Intel") || Contains("AMD"))`。本机 `VGA` 来自 3060 Ti、`Intel` 来自**主板芯片组(19 处)** → 两条件同时成立,**凭空生成一条核显记录**,`Error` 被填成 "not fully implemented" → 渲染成带错误图标的 `iGPU 1: n/a`。
-改成**逐行**判断(只认含 `VGA compatible controller` / `Display controller` 的行)后,实测采集层由 **2 条降为 1 条**,只剩 `NVIDIA GPU 0 (2.0% 43.0°C)`,不再报错;**托盘上该行确已消失(2026-10-13 肉眼确认)**。
-
-**产物位置**(你已说明不再升级,故留档备查):
-
-| 路径 | 内容 |
-|---|---|
-| `~/code/p-monitor/` | 源码 clone + 上述补丁(**未提交**,`git diff` 可见全部改动);另含一次编译产物(`debian/usr/bin/p-monitor`,31 MB)。**编好的 `.deb` 已于 2026-10-13 按你要求删除** —— 要重装须先按下方命令重编 |
-| `/etc/systemd/user/p-monitor.service` | 由包安装,已含 `WorkingDirectory` |
-| `~/.p-monitor/` | 配置(`config.json`:5 秒 / 摄氏度)与日志 |
-
-- **回滚**:`pkexec dpkg -r p-monitor && rm -rf ~/.p-monitor`
-- **重编**(若哪天要):`cd ~/code/p-monitor && go mod tidy && mkdir -p debian/usr/share/p-monitor/assets && ./build-deb.sh && dpkg-deb --root-owner-group --build debian p-monitor_1.0.0_amd64.deb`
-
-> ⚠️ **风扇转速读不到,与 p-monitor 无关** —— 本机 hwmon 里**风扇与 PWM 通道为 0**(ASUS 用 ACPI OpRegion 占住 Super I/O 风扇口),详见 [04-ubuntu-settings.md](04-ubuntu-settings.md) §四。
-> **编译期那 30 个 apt 包已全部卸净**(`-dev` 及 X11/GL/EGL/Vulkan 依赖链),`autoremove` 复核归零,卸后重启 p-monitor 实测 0 报错。
 
 ### 输入法说明(与最初预期有出入)
 
@@ -433,26 +384,3 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 | Windows 盘上找安装包 | ✗ 落空 —— C 盘 Downloads **是空的**;两盘都无 `.deb`/`.AppImage`(Windows 上装的是 exe,Linux 用不了) |
 
 ---
-
-## 七、AI 框架(PyTorch)装法 —— 尚未安装
-
-硬件已就绪(RTX 3060 Ti + 驱动 595.99.02),**不需要单独装 CUDA Toolkit** —— PyTorch 的 wheel 自带 CUDA 运行时。环境管理用 `uv`。
-
-```bash
-uv venv ~/code/ai/.venv --python 3.14
-source ~/code/ai/.venv/bin/activate
-uv pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
-```
-
-**三个注意点:**
-
-1. **`download.pytorch.org` 连通性未实测**,可能需要挂代理;下载量约 **2.5–3 GB**。
-2. CUDA 版本要匹配驱动 **595.99.02**(支持到 CUDA 13.x),`cu128` / `cu126` 都安全。
-3. **模型权重缓存会撑爆 `/home`** —— `~/.cache/huggingface` 在 94G 的 `/home` 分区上,而 `/` 有 172G 空闲。装之前建议先挪:
-   ```bash
-   sudo mkdir -p /var/lib/hf-cache && sudo chown $USER /var/lib/hf-cache
-   ln -s /var/lib/hf-cache ~/.cache/huggingface
-   ```
-
-> 2026-10-12 未安装 —— 约 3 GB 下载量,等你确认再装。
-

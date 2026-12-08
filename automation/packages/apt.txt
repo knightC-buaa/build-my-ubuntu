@@ -1,0 +1,11 @@
+# 新机器最小恢复：apt 包清单（SSOT）
+# 只列已勾选项的直接依赖。第三方 deb/源见 setup.sh。
+git
+curl
+ca-certificates
+gnupg
+7zip
+nodejs
+npm
+clang-format
+fontconfig

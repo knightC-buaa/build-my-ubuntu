@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""把本机 dotfiles 同步到 ~/build-my-ubuntu，并在有变动时提交。
+"""本机 dotfiles 与仓库之间的同步。
+
+两个方向：
+  默认（push）   把机器上的配置复制到 ~/build-my-ubuntu/dotfiles/，有变动时提交。
+  --apply        把仓库里的 dotfiles 应用回本机，覆盖前先备份。
 
 映射表：dotfiles/MAPPING.md（唯一来源）。
-调度：crontab 每小时一次，见 automation/README.md。
-提交后由仓库的 post-commit 钩子推送；本脚本再检查一次是否领先上游并重试 push。
+调度：crontab 每小时执行一次 push，见 automation/README.md。
+push 后由仓库的 post-commit 钩子推送；本脚本再检查一次是否领先上游并重试 push。
 """
 
 from __future__ import annotations
@@ -21,6 +25,16 @@ REPO = Path(__file__).resolve().parents[1]
 DOTFILES = REPO / "dotfiles"
 MAPPING = DOTFILES / "MAPPING.md"
 GIT = shutil.which("git") or "/usr/bin/git"
+HOME = Path.home()
+BACKUP_ROOT = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "dotfiles-backup"
+
+# 这些仓库文件用 __HOME__ 占位，push 时替换掉本机 $HOME，apply 时再换回来。
+# 只放真正含绝对 home 路径的文本文件；脚本里的 $HOME 保持原样。
+TEMPLATE_PATHS = {
+    "claude/settings.json",
+    "user-home/.archer.bashrc",
+    "autostart/autostart-dev-apps.desktop",
+}
 
 # 只匹配“看起来像真实凭据”的形态，避免把 apiKeyHelper 这类路径误判为密钥。
 SECRET_PATTERNS = [
@@ -70,7 +84,7 @@ def git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
 
 
 def parse_mapping() -> list[tuple[str, Path, Path]]:
-    """解析 MAPPING.md 的 Markdown 表，返回 (类型, 源路径, 目标路径)。"""
+    """解析 MAPPING.md 的 Markdown 表，返回 (类型, 机器路径, 仓库路径)。"""
     if not MAPPING.is_file():
         die(f"映射表不存在: {MAPPING}")
 
@@ -85,15 +99,31 @@ def parse_mapping() -> list[tuple[str, Path, Path]]:
         kind = cells[0].lower()
         if kind not in {"file", "tree"}:
             continue
-        source = Path(cells[1]).expanduser()
+        machine_path = Path(cells[1]).expanduser()
         relative = Path(cells[2])
         if relative.is_absolute() or ".." in relative.parts:
             die(f"仓库路径必须是 dotfiles/ 下的相对路径: {cells[2]}")
-        rows.append((kind, source, DOTFILES / relative))
+        rows.append((kind, machine_path, DOTFILES / relative))
 
     if not rows:
         die("映射表没有有效行")
     return rows
+
+
+def repo_relative(path: Path) -> str:
+    """返回仓库内路径的 POSIX 形式，用于匹配 TEMPLATE_PATHS。"""
+    return path.relative_to(DOTFILES).as_posix()
+
+
+def copy_to_repo(source: Path, target: Path) -> None:
+    """把机器文件复制到仓库；模板文件把本机 $HOME 换成 __HOME__。"""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if repo_relative(target) in TEMPLATE_PATHS:
+        text = source.read_text(encoding="utf-8").replace(str(HOME), "__HOME__")
+        target.write_text(text, encoding="utf-8")
+        shutil.copymode(source, target)
+        return
+    shutil.copy2(source, target)
 
 
 def sync_file(source: Path, target: Path, dry_run: bool) -> bool:
@@ -104,8 +134,7 @@ def sync_file(source: Path, target: Path, dry_run: bool) -> bool:
     if dry_run:
         log(f"DRY file: {source} -> {target.relative_to(REPO)}")
         return True
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, target)
+    copy_to_repo(source, target)
     return True
 
 
@@ -131,10 +160,8 @@ def mirror_tree(source: Path, target: Path, dry_run: bool) -> bool:
     for root, _dirs, files in os.walk(source):
         root_path = Path(root)
         relative_root = root_path.relative_to(source)
-        target_dir = target / relative_root
-        target_dir.mkdir(parents=True, exist_ok=True)
         for name in files:
-            shutil.copy2(root_path / name, target_dir / name)
+            copy_to_repo(root_path / name, target / relative_root / name)
 
     # 删除目标端已不存在于源端的文件/目录；深的先删。
     for path in sorted(target.rglob("*"), key=lambda item: len(item.parts), reverse=True):
@@ -146,6 +173,105 @@ def mirror_tree(source: Path, target: Path, dry_run: bool) -> bool:
         elif path.is_dir():
             path.rmdir()
     return True
+
+
+def rendered_bytes(source: Path) -> bytes:
+    """仓库文件的最终内容；模板文件把 __HOME__ 换成当前 $HOME。"""
+    if repo_relative(source) in TEMPLATE_PATHS:
+        text = source.read_text(encoding="utf-8").replace("__HOME__", str(HOME))
+        return text.encode("utf-8")
+    return source.read_bytes()
+
+
+def backup_target(target: Path, backup_dir: Path) -> None:
+    """覆盖前把本机文件备份到 ~/.local/state/dotfiles-backup/<时间戳>/。"""
+    try:
+        relative = target.relative_to(HOME)
+    except ValueError:
+        relative = Path(target.name)
+    destination = backup_dir / relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(target, destination)
+    log(f"BACKUP: {target} -> {destination}")
+
+
+def apply_file(
+    source: Path, target: Path, dry_run: bool, force: bool, backup_dir: Path
+) -> str:
+    """把一个仓库文件应用到本机；返回 applied / skip / conflict / missing。"""
+    if not source.is_file():
+        log(f"WARN: 仓库文件不存在，跳过: {source}")
+        return "missing"
+
+    data = rendered_bytes(source)
+    exists = target.exists()
+    if exists and target.read_bytes() == data:
+        return "skip"
+    if exists and not force:
+        log(f"CONFLICT: {target} 与仓库不同（确认后加 --force 覆盖）")
+        return "conflict"
+    if dry_run:
+        action = "覆盖" if exists else "新建"
+        log(f"DRY apply ({action}): {source.relative_to(DOTFILES)} -> {target}")
+        return "applied"
+
+    if exists:
+        backup_target(target, backup_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    shutil.copymode(source, target)
+    log(f"APPLIED: {source.relative_to(DOTFILES)} -> {target}")
+    return "applied"
+
+
+def apply_tree(
+    source: Path, target: Path, dry_run: bool, force: bool, backup_dir: Path
+) -> str:
+    """把仓库目录应用到本机；只增改，不删除本机多余文件。"""
+    if not source.is_dir():
+        log(f"WARN: 仓库目录不存在，跳过: {source}")
+        return "missing"
+
+    results: list[str] = []
+    for path in sorted(source.rglob("*")):
+        if path.is_dir():
+            continue
+        relative = path.relative_to(source)
+        results.append(apply_file(path, target / relative, dry_run, force, backup_dir))
+
+    if "conflict" in results:
+        return "conflict"
+    if "applied" in results:
+        return "applied"
+    if results:
+        return "skip"
+    return "missing"
+
+
+def run_apply(dry_run: bool, force: bool) -> int:
+    """仓库 → 本机。"""
+    rows = parse_mapping()
+    backup_dir = BACKUP_ROOT / datetime.now().strftime("%Y%m%d-%H%M%S")
+    conflicts = 0
+    counts = {"applied": 0, "skip": 0, "conflict": 0, "missing": 0}
+
+    for kind, machine_path, repo_path in rows:
+        if kind == "file":
+            result = apply_file(repo_path, machine_path, dry_run, force, backup_dir)
+        else:
+            result = apply_tree(repo_path, machine_path, dry_run, force, backup_dir)
+        counts[result] += 1
+        if result == "conflict":
+            conflicts += 1
+
+    log(
+        "apply 完成: "
+        f"应用 {counts['applied']} / 已一致 {counts['skip']} / "
+        f"冲突 {counts['conflict']} / 缺失 {counts['missing']}"
+    )
+    if conflicts:
+        die(f"{conflicts} 项与仓库不同，未覆盖；确认后加 --force", 2)
+    return 0
 
 
 def find_secrets() -> list[tuple[str, str, int]]:
@@ -195,15 +321,8 @@ def push_if_ahead() -> None:
         die(f"push 失败（提交保留在本地，下次重试）: {detail}", 3)
 
 
-def main() -> int:
-    """同步、提交并在需要时推送。"""
-    parser = argparse.ArgumentParser(description="同步 dotfiles 到 build-my-ubuntu")
-    parser.add_argument("--dry-run", action="store_true", help="只打印动作，不复制/提交/推送")
-    args = parser.parse_args()
-
-    if not (REPO / ".git").exists():
-        die(f"不是 git 仓库: {REPO}")
-
+def run_push(dry_run: bool) -> int:
+    """本机 → 仓库，并在有变动时提交。"""
     top = git("rev-parse", "--show-toplevel", check=False)
     if top.returncode != 0 or Path(top.stdout.strip()).resolve() != REPO:
         die(f"脚本不在仓库根: {REPO}")
@@ -215,13 +334,13 @@ def main() -> int:
 
     rows = parse_mapping()
     handled = 0
-    for kind, source, target in rows:
+    for kind, machine_path, repo_path in rows:
         if kind == "file":
-            handled += int(sync_file(source, target, args.dry_run))
+            handled += int(sync_file(machine_path, repo_path, dry_run))
         else:
-            handled += int(mirror_tree(source, target, args.dry_run))
+            handled += int(mirror_tree(machine_path, repo_path, dry_run))
 
-    if args.dry_run:
+    if dry_run:
         log(f"DRY-RUN 完成: {handled}/{len(rows)} 项")
         return 0
 
@@ -252,6 +371,25 @@ def main() -> int:
     log(f"INFO: 已提交 dotfiles 快照 ({stamp})")
     push_if_ahead()
     return 0
+
+
+def main() -> int:
+    """解析参数并选择同步方向。"""
+    parser = argparse.ArgumentParser(description="同步 dotfiles 与 build-my-ubuntu")
+    parser.add_argument("--dry-run", action="store_true", help="只打印动作，不复制/提交/推送")
+    parser.add_argument("--apply", action="store_true", help="把仓库 dotfiles 应用回本机")
+    parser.add_argument("--force", action="store_true", help="apply 时覆盖有差异的本机文件")
+    args = parser.parse_args()
+
+    if not (REPO / ".git").exists():
+        die(f"不是 git 仓库: {REPO}")
+
+    if args.apply:
+        return run_apply(args.dry_run, args.force)
+
+    if args.force:
+        die("--force 只能与 --apply 一起用")
+    return run_push(args.dry_run)
 
 
 if __name__ == "__main__":
