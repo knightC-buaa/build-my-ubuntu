@@ -2,7 +2,7 @@
 
 两件事：
 
-1. **同步（push）**：每小时把本机配置备份到本仓库的 `dotfiles/`，有变动才 commit。
+1. **同步（push）**：每周日 20:00 把本机配置备份到本仓库的 `dotfiles/`，有变动才 commit，并同时推送到 gitee 与 GitHub。
 2. **恢复（apply）**：在新机器上把 `dotfiles/` 应用回本机。
 
 映射表 `dotfiles/MAPPING.md` 是**唯一来源**：机器路径 → 仓库路径（相对 `dotfiles/`）。
@@ -46,10 +46,10 @@
 实际安装的行（以 `crontab -l` 为准）：
 
 ```cron
-0 * * * * /usr/bin/flock -n /tmp/dotfiles-sync.lock /usr/bin/python3 /home/archer/build-my-ubuntu/automation/sync-dotfiles.py 2>&1 | /usr/bin/logger -t dotfiles-sync
+0 20 * * 0 /usr/bin/flock -n /tmp/dotfiles-sync.lock /usr/bin/python3 /home/archer/build-my-ubuntu/automation/sync-dotfiles.py 2>&1 | /usr/bin/logger -t dotfiles-sync
 ```
 
-- 每小时整点；`flock` 防止上一次没跑完时重叠。
+- 每周日 20:00；`flock` 防止上一次没跑完时重叠。
 - 输出进 syslog/journal，用 `journalctl -t dotfiles-sync` 查看。
 
 ## 手动验证
@@ -65,7 +65,7 @@ journalctl -t dotfiles-sync -n 50 --no-pager
 
 - push 只 `git add` / `commit` `dotfiles/`，不碰其他文档。
 - 提交前扫描 token、私钥、带密码 URL；命中则取消本次提交并以退出码 2 结束。
-- 提交后由 `post-commit` 钩子推送；脚本再检查一次是否领先上游，失败退出码 3。
+- 提交后由 `post-commit` 钩子推送；`origin` 配置了 gitee + GitHub 两个 pushurl，一条 `git push` 双端同步。脚本再检查一次是否领先上游，失败退出码 3。
   提交保留在本地，下一次运行会重试。
 - 源文件缺失时跳过并告警；`tree` 只有在源目录存在时才做镜像删除。
 

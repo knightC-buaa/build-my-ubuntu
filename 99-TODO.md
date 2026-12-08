@@ -9,7 +9,7 @@
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 1 | **GitHub/Gitee 双远端自动镜像**（暂缓） | 目标：任一远端 push 后自动同步另一方。当前只在这台机器 push，本地多 pushurl / `pre-push` 即可；暂不接远端 CI/官方镜像。细节见 §三 |
+| 1 | ~~GitHub/Gitee 双远端自动镜像~~（2026-12-08 已实现） | `origin` 配置 gitee + GitHub 两个 pushurl，一条 `git push` 双端同步。细节见 §三 |
 
 
 
@@ -50,16 +50,15 @@
 
 ---
 
-## 三、待办设计:GitHub/Gitee 双远端镜像(暂缓,2026-12-01 记)
+## 三、已实现:GitHub/Gitee 双远端镜像(2026-12-08 落地)
 
-**状态:先不做。** 背景:本机仓库通常 GitHub / Gitee 各一份,希望任一方 push 后另一边自动跟上。
+**状态:已实现(2026-12-08)。** 背景:本机仓库通常 GitHub / Gitee 各一份,希望任一方 push 后另一边自动跟上。
 
-**当前决定(2026-12-01)**:只在**这台机器**上 push,所以不需要远端侧镜像,本地即可:
+**实现方式(2026-12-08)**:给 `origin` 加 gitee + GitHub 两个 pushurl,`git push`(含 `post-commit` 钩子)每次同时推两端;只在**这台机器** push,不接远端侧镜像。
 
-- 给仓库加多个 push URL:`git remote set-url --add --push origin <另一远端>`。
-  注意:一旦显式设置 `pushurl`,原 fetch URL 不再参与 push,需把原 URL 也加回。
+- 命令:`git remote set-url --add --push origin <gitee>`、`git remote set-url --add --push origin <github>`。
+  注意:一旦显式设置 `pushurl`,原 fetch URL 不再参与 push,需把原 URL 也加回(fetch 仍走 gitee)。
 - 多 URL push 顺序执行,一个失败不影响另一个,但会报错;适合"镜像",不是强一致。
-- 也可用 `git config remotes.all "origin gitee github"` + `git push all`,或在 `pre-push` 钩子里推另一远端。
 
 **以后若要覆盖网页/其他机器上的 push**,才需要远端侧机制:Gitee 官方「仓库镜像管理」支持
 Push+Pull(最短 5 分钟;会覆盖目标分支/标签,官方警告两端勿同时提交),或用 GitHub Actions

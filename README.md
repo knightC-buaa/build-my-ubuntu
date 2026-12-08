@@ -20,7 +20,7 @@
 
 > 原则:每个事实只在一处维护,其他文档**引用**而不复制(见 `~/.claude/CLAUDE.md` 的 SSOT 规则)。
 
-> **本仓库的提交习惯(2026-10-17)**:commit 与 push **同步进行** —— 提交后立刻推到 gitee,不再逐次确认。
+> **本仓库的提交习惯(2026-10-17)**:commit 与 push **同步进行** —— 提交后立刻推到 gitee 与 GitHub(双端),不再逐次确认。
 > 机械兜底是 `.git/hooks/post-commit`(自动 push;它**不在版本控制里,重新 clone 后要重建**);
 > 单次跳过 `git commit --no-verify`,彻底停用就删掉该文件。偏好背景见 memory `commit-and-push-together`。
 > 同一主题的后续内容并进已有文档,不新开文件** —— 只有**新主题**才占用下一个编号。

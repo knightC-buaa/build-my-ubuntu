@@ -6,7 +6,7 @@
   --apply        把仓库里的 dotfiles 应用回本机，覆盖前先备份。
 
 映射表：dotfiles/MAPPING.md（唯一来源）。
-调度：crontab 每小时执行一次 push，见 automation/README.md。
+调度：crontab 每周日 20:00 执行一次 push，见 automation/README.md。
 push 后由仓库的 post-commit 钩子推送；本脚本再检查一次是否领先上游并重试 push。
 """
 
