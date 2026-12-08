@@ -1,9 +1,30 @@
 # build-my-ubuntu —— 这台 Ubuntu 的搭建记录与配置复原
 
-2026-10-12 建立。这里不只是搭建过程的记录：它把从「刚装好、与 Windows 11 双系统」到「开发 + 轻度办公可用」的整套环境，固化成了可复现、可迁移的资产，涵盖三类功能：
+2026-10-12 建立。这里不只是搭建过程的记录：它把从「刚装好、与 Windows 11 双系统」到「开发 + 轻度办公可用」的整套环境，固化成了可复现、可迁移的资产。
+
+## 新电脑？三步开始
+
+> 前提：已装 Ubuntu（脚本在 26.04 验证）。没有 `git` 先 `sudo apt install git`。
+
+```bash
+# 1. 克隆仓库（gitee / GitHub 二选一，均为公开仓库，HTTPS 免 SSH key）
+git clone https://gitee.com/archer-buaa/build-my-ubuntu.git
+# 备选：git clone https://github.com/knightC-buaa/build-my-ubuntu.git
+cd build-my-ubuntu
+
+# 2. 先预演：只打印会做什么，不改系统
+./automation/setup.sh install --dry-run
+
+# 3. 正式安装：依赖 → FlClash / VS Code / MarkText / Chrome / Claude Code → dotfiles → 扩展/字体/插件/MCP
+./automation/setup.sh install
+```
+
+装完用 `./automation/setup.sh status` 对账。脚本范围外的**人工步骤**（WPS、输入法、微信等）、sudo 细节与回滚见 [automation/README.md](automation/README.md)。
+
+## 仓库包含什么
 
 - **搭建记录**：`00`–`11` 号文档按主题记录安装、配置与踩坑，[99-TODO.md](99-TODO.md) 汇总待办与环境须知。
-- **配置同步**：`dotfiles/` 保存本机实际配置，[automation/sync-dotfiles.py](automation/sync-dotfiles.py) 每周日自动同步到 gitee 与 GitHub 双端，也可 `--apply` 反向应用到本机。
+- **配置同步**：`dotfiles/` 保存本机实际配置，[automation/sync-dotfiles.py](automation/sync-dotfiles.py) 每周日自动同步到 gitee 与 GitHub 双端，也可 `--apply` 反向应用到本机或者其他linux机器(尚未实测)。
 - **一键复原**：[automation/setup.sh](automation/setup.sh) 的 `install` 在新机器上完成依赖、软件、dotfiles 与后置配置。
 
 ## 文档索引(谁负责什么)
