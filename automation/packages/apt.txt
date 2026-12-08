@@ -9,3 +9,6 @@ nodejs
 npm
 clang-format
 fontconfig
+# FlClash 的运行库
+libayatana-appindicator3-1
+libsecret-1-0
