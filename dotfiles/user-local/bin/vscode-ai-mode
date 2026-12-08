@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""一键切换 VS Code 的 AI 补全来源。
+
+用法:
+    vscode-ai-mode copilot    # Copilot 幽灵补全开,Continue 关(省 DeepSeek 费用/用免费额度)
+    vscode-ai-mode continue   # Continue(DeepSeek FIM)开,Copilot 关
+    vscode-ai-mode basic      # 两个都关,只剩 IntelliSense 语法提示(刷题模式)
+    vscode-ai-mode status     # 只看当前状态,不改
+
+改的是 ~/.config/Code/User/settings.json 里一段被标记包裹的区域:
+    // >>> vscode-ai-mode >>>
+    ...
+    // <<< vscode-ai-mode <<<
+用"只替换标记之间"的方式,而不是重写整个文件 —— 你那文件里有大量注释和
+尾随逗号,任何 JSON 序列化器都会把它们抹掉。
+
+VS Code 监听用户设置文件,外部改动会即时生效,一般不需要重启窗口。
+命令行别名见 ~/.archer.bashrc: use-copilot / use-continue / use-basic
+"""
+
+import json
+import os
+import re
+import sys
+
+SETTINGS = os.environ.get(
+    "VSCODE_SETTINGS", os.path.expanduser("~/.config/Code/User/settings.json")
+)
+BEGIN = "// >>> vscode-ai-mode >>>"
+END = "// <<< vscode-ai-mode <<<"
+
+# github.copilot.enable 是按语言的开关,* 是兜底。plaintext/markdown/scminput 是
+# Copilot 自己的默认关闭项,保持 false,否则它会在 markdown 里也瞎补。
+COPILOT_OFF = '{ "*": false, "plaintext": false, "markdown": false, "scminput": false }'
+COPILOT_ON = '{ "*": true, "plaintext": false, "markdown": false, "scminput": false }'
+
+# 每个模式往块里写的内容。
+#
+#   continue.enableTabAutocomplete         Continue 的幽灵补全总开关
+#   github.copilot.enable                  Copilot 的幽灵补全(按语言)
+#   continue.enableNextEdit                Continue 的"帮你改下一处",默认 true
+#   github.copilot.nextEditSuggestions     Copilot 的同类功能(NES)
+#
+# 两类 Next-Edit 在**所有模式**下都关:它们会主动改你的代码,和"保留基础语法
+# 提示、但不让 AI 代笔"的目标冲突。想打开某个,就把对应行的 false 改成 true
+# (或删掉那一行,让它回落到扩展默认值 —— 但注意两个默认值都是 true)。
+MODES = {
+    "copilot": [
+        ("continue.enableTabAutocomplete", "false"),
+        ("continue.enableNextEdit", "false"),
+        ("github.copilot.enable", COPILOT_ON),
+        ("github.copilot.nextEditSuggestions.enabled", "false"),
+    ],
+    "continue": [
+        ("continue.enableTabAutocomplete", "true"),
+        ("continue.enableNextEdit", "false"),
+        ("github.copilot.enable", COPILOT_OFF),
+        ("github.copilot.nextEditSuggestions.enabled", "false"),
+    ],
+    "basic": [
+        ("continue.enableTabAutocomplete", "false"),
+        ("continue.enableNextEdit", "false"),
+        ("github.copilot.enable", COPILOT_OFF),
+        ("github.copilot.nextEditSuggestions.enabled", "false"),
+    ],
+}
+BLURB = {
+    "copilot": "Copilot 补全 ✅ / Continue 补全 ❌",
+    "continue": "Continue(DeepSeek) 补全 ✅ / Copilot 补全 ❌",
+    "basic": "两个 AI 补全都关 — 只剩 IntelliSense 语法提示",
+}
+
+
+def strip_jsonc(text):
+    """去掉 // 注释与尾随逗号,让 json 模块能吃下 VS Code 的 settings.json。
+
+    只用于**校验**文件是否仍然合法;写回时改的是原文,不动格式。
+    """
+    out, i, n, in_str, esc = [], 0, len(text), False, False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        out.append(c)
+        i += 1
+    text = "".join(out)
+    res, i, in_str, esc = [], 0, False, False
+    while i < len(text):
+        c = text[i]
+        if in_str:
+            res.append(c)
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+            res.append(c)
+            i += 1
+            continue
+        if c == ",":
+            j = i + 1
+            while j < len(text) and text[j] in " \t\r\n":
+                j += 1
+            if j < len(text) and text[j] in "}]":
+                i += 1
+                continue
+        res.append(c)
+        i += 1
+    return "".join(res)
+
+
+def check_valid(text, what):
+    try:
+        json.loads(strip_jsonc(text))
+    except Exception as e:
+        sys.exit(f"中止:{what}不是合法的 JSONC —— {e}")
+
+
+def render_block(mode):
+    lines = [BEGIN, "  // 由 use-copilot / use-continue / use-basic 改写(脚本 ~/.local/bin/vscode-ai-mode)。",
+             "  // 手改这里的内容会在下次 use-* 时被覆盖;要改默认行为请改脚本里的 MODES。"]
+    for key, val in MODES[mode]:
+        lines.append(f'  "{key}": {val},')
+    lines.append(END)
+    return "\n".join(lines)
+
+
+def find_block(text):
+    """返回 (块起止行号, 闭区间) —— 找不到返回 None。"""
+    lines = text.split("\n")
+    starts = [i for i, l in enumerate(lines) if l.strip() == BEGIN]
+    ends = [i for i, l in enumerate(lines) if l.strip() == END]
+    if not starts or not ends:
+        return None
+    if len(starts) != 1 or len(ends) != 1 or starts[0] > ends[0]:
+        sys.exit("中止:标记不唯一或顺序不对,请手动检查 settings.json 里的 vscode-ai-mode 标记")
+    return starts[0], ends[0]
+
+
+def insert_block(text, block):
+    """没有标记时插入到根对象末尾(最后一个 '}' 之前),兼容从别处恢复的设置文件。"""
+    idx = text.rfind("\n}")
+    if idx == -1:
+        sys.exit("中止:找不到根对象的结尾,拒绝改写")
+    head, tail = text[:idx], text[idx:]
+    stripped = head.rstrip()
+    if stripped and not stripped.endswith("{") and not stripped.endswith(","):
+        head = stripped + ",\n"          # 前一个成员没有逗号,补上
+    return head + "\n" + block + tail
+
+
+def warn_duplicates(text_without_block):
+    """块外若还有同名键,VS Code 会取后出现的那个,导致块内设置"看起来没生效"。"""
+    for key, _ in MODES["copilot"]:
+        if re.search(r'"%s"\s*:' % re.escape(key), text_without_block):
+            print(f"  ⚠ 块外还有一处 \"{key}\",它会覆盖块内设置 —— 建议手动删掉那一处")
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    if mode not in list(MODES) + ["status", "-h", "--help", ""]:
+        sys.exit(f"用法: {os.path.basename(__file__)} <copilot|continue|basic|status>")
+    if mode in ("", "-h", "--help"):
+        print(__doc__)
+        return
+    if not os.path.exists(SETTINGS):
+        sys.exit(f"找不到设置文件: {SETTINGS}")
+
+    text = open(SETTINGS, encoding="utf-8").read()
+    check_valid(text, "现有 settings.json")
+
+    span = find_block(text)
+    if span:
+        lines = text.split("\n")
+        head = "\n".join(lines[: span[0]])
+        tail = "\n".join(lines[span[1] + 1 :])
+        outside = head + tail
+    else:
+        head, tail, outside = text, "", text
+
+    if mode == "status":
+        span2 = span or find_block(text)
+        if not span2:
+            print("还没有 vscode-ai-mode 块(运行 use-copilot / use-continue / use-basic 后会创建)")
+            return
+        print(f"设置文件: {SETTINGS}")
+        for line in text.split("\n")[span2[0] : span2[1] + 1]:
+            print("  " + line.strip())
+        warn_duplicates(outside)
+        return
+
+    block = render_block(mode)
+    new = (head.rstrip("\n") + "\n" + block + "\n" + tail.lstrip("\n")) if span else insert_block(text, block)
+    check_valid(new, "改写后的内容")
+    if new == text:
+        print(f"已经是 {mode} 模式,无需改动")
+    else:
+        with open(SETTINGS, "w", encoding="utf-8") as f:
+            f.write(new)
+        print(f"已切到 {mode} 模式:{BLURB[mode]}")
+    print(f"  → {os.path.relpath(SETTINGS, os.path.expanduser('~'))} 已更新,VS Code 会自动生效")
+    warn_duplicates(outside)
+
+
+if __name__ == "__main__":
+    main()

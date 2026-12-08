@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=autostart-dev-apps
+Comment=登录后错峰拉起 Chrome / VS Code / Ptyxis / 微信 / MarkText / Thunderbird
+Exec=__HOME__/.local/bin/autostart-dev-apps.sh
+StartupNotify=false
+Terminal=false

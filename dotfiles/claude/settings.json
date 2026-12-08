@@ -1,5 +1,5 @@
 {
-  "apiKeyHelper": "/home/archer/.claude/scripts/deepseek-key",
+  "apiKeyHelper": "__HOME__/.claude/scripts/deepseek-key",
   "env": {
     "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
     "ANTHROPIC_MODEL": "deepseek-flash[1m]",
@@ -14,7 +14,7 @@
       "Edit(~/.claude/settings.json)"
     ]
   },
-  "model": "haiku",
+  "model": "sonnet",
   "hooks": {
     "Notification": [
       {
@@ -22,7 +22,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash /home/archer/.claude/scripts/play-random-sound.sh notification",
+            "command": "bash __HOME__/.claude/scripts/play-random-sound.sh notification",
             "async": true
           }
         ]
@@ -34,7 +34,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash /home/archer/.claude/scripts/play-random-sound.sh stop",
+            "command": "bash __HOME__/.claude/scripts/play-random-sound.sh stop",
             "async": true
           }
         ]
@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash /home/archer/.claude/scripts/update-claude-code.sh",
+            "command": "bash __HOME__/.claude/scripts/update-claude-code.sh",
             "async": true
           }
         ]

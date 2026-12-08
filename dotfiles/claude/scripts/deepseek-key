@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""Print the DeepSeek API key for Claude Code's apiKeyHelper.
+
+Order:
+  1. ~/.claude/deepseek.key  (plain text, mode 600) — the simple path.
+  2. GNOME keyring           (fallback for the original setup).
+
+Only the key goes to stdout; diagnostics go to stderr.
+"""
+import sys
+from pathlib import Path
+
+KEY_FILE = Path.home() / ".claude" / "deepseek.key"
+
+SCHEMA_NAME = "com.archer.ClaudeCode.DeepSeek"
+ATTRIBUTES = {"service": "deepseek-claude", "account": "archer"}
+
+
+def read_key_file() -> str | None:
+    """Return the key from the plain-text file, or None if unavailable."""
+    try:
+        value = KEY_FILE.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        print(f"deepseek-key: cannot read {KEY_FILE}: {exc}", file=sys.stderr)
+        return None
+    if not value:
+        print(f"deepseek-key: {KEY_FILE} is empty", file=sys.stderr)
+        return None
+    return value
+
+
+def read_keyring() -> str | None:
+    """Return the key from the GNOME keyring, or None if unavailable."""
+    try:
+        import gi
+
+        gi.require_version("Secret", "1")
+        from gi.repository import Secret
+    except Exception as exc:
+        print(f"deepseek-key: GNOME Secret unavailable: {exc}", file=sys.stderr)
+        return None
+
+    schema = Secret.Schema.new(
+        SCHEMA_NAME,
+        Secret.SchemaFlags.NONE,
+        {
+            "service": Secret.SchemaAttributeType.STRING,
+            "account": Secret.SchemaAttributeType.STRING,
+        },
+    )
+    value = Secret.password_lookup_sync(schema, ATTRIBUTES, None)
+    if not value:
+        print("deepseek-key: key not found in GNOME keyring", file=sys.stderr)
+        return None
+    return value
+
+
+def main() -> int:
+    value = read_key_file() or read_keyring()
+    if not value:
+        return 1
+    sys.stdout.write(value)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

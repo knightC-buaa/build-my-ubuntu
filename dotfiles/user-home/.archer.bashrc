@@ -21,7 +21,8 @@ alias claude-auto='claude --dangerously-skip-permissions'
 # alias claude-mimo='claude-mimo --model opus'
 
 alias topmem='echo "ps -eo pid,%mem,comm --sort=-%mem | head" && echo && ps -eo pid,%mem,comm --sort=-%mem | head'
-alias code-bashrc='code /home/archer/.archer.bashrc'
+alias code-bashrc='code __HOME__/.archer.bashrc'
+alias agy='antigravity-ide'
 
 #region Conda 环境快捷别名
   # conda activate <environment_name>

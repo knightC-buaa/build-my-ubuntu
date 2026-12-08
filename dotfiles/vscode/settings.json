@@ -168,5 +168,6 @@
     "{hexdiff}:/**/*.*": "hexEditor.hexedit",
     "*.md": "vscode.markdown.editor"
   },
+  "explorer.confirmDragAndDrop": false,
 // <<< vscode-ai-mode <<<
 }
