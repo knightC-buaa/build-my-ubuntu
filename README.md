@@ -16,6 +16,9 @@ cd build-my-ubuntu
 ./automation/setup.sh install --dry-run
 
 # 3. 正式安装：依赖 → FlClash / VS Code / MarkText / Chrome / Claude Code → dotfiles → 扩展/字体/插件/MCP
+#   !!!!!      警告 不是新电脑别手欠       !!!!!
+#   !!!!!  因为没有经过验证, 不保证稳定性  !!!!!
+#   !!!!!     可能破坏老电脑的原有环境     !!!!!
 ./automation/setup.sh install
 ```
 
