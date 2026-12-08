@@ -163,13 +163,17 @@ install_vscode() {
     fi
     local keyring=/usr/share/keyrings/microsoft.gpg
     local source=/etc/apt/sources.list.d/vscode.list
+    local key_tmp source_tmp
+    key_tmp="$(mktemp)"
+    source_tmp="$(mktemp)"
     curl -fsSL https://packages.microsoft.com/keys/microsoft.asc |
-        gpg --dearmor > /tmp/microsoft.gpg
-    as_root install -d -m 0755 /usr/share/keyrings
-    as_root install -m 0644 /tmp/microsoft.gpg "$keyring"
+        gpg --dearmor > "$key_tmp"
     printf 'deb [arch=amd64 signed-by=%s] https://packages.microsoft.com/repos/code stable main\n' \
-        "$keyring" > /tmp/vscode.list
-    as_root install -m 0644 /tmp/vscode.list "$source"
+        "$keyring" > "$source_tmp"
+    as_root install -d -m 0755 /usr/share/keyrings
+    as_root install -m 0644 "$key_tmp" "$keyring"
+    as_root install -m 0644 "$source_tmp" "$source"
+    rm -f "$key_tmp" "$source_tmp"
     as_root apt-get update
     as_root apt-get install -y code
 }
