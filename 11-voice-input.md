@@ -2,6 +2,8 @@
 
 > **当前状态(2026-12-09):** **rime(原输入法)与微信拼音并存**,各占一个 fcitx5 输入法组(`org` / `wechat`);用 `input-switch` 的 `org` / `wechat` 模式一键切换,语音键随模式互换。当前位于 `org`(rime)。装了什么见 [02-install-software.md](02-install-software.md) §四。
 >
+> **源码状态(2026-12-09):** `~/src/vtype-linux` 已删除;已安装的微信引擎(`~/.local/lib/wetype-ime/`,190 MB)不受影响。需要重建时重新 clone;AppImage 与半角补丁备份在 `~/backup/wetype-migration-2026-12-03/`。
+>
 > 本文保留四块:**切换、安装注意、个性化配置、手动输入优化**。
 
 ## 一、rime ⇄ 微信输入法一键切换
@@ -31,8 +33,7 @@ bash ~/backup/wetype-migration-2026-12-03/rollback.sh
 ```bash
 fcitx5-remote -e
 cp ~/backup/wetype-migration-2026-12-03/fcitx5-config/profile ~/.config/fcitx5/profile
-cd ~/src/vtype-linux
-./WeTypeIME-Engine-x86_64.AppImage uninstall --user
+~/backup/wetype-migration-2026-12-03/WeTypeIME-Engine-x86_64.AppImage uninstall --user
 setsid -f fcitx5 -d
 fcitx5-remote -n        # 应输出 rime
 ```
@@ -43,14 +44,16 @@ fcitx5-remote -n        # 应输出 rime
 
 ## 二、安装注意事项
 
-- **来源**:GitHub [`zhl-HFUT/vtype-linux`](https://github.com/zhl-HFUT/vtype-linux),第三方移植,**非腾讯官方**;本机源码与 AppImage 在 `~/src/vtype-linux`,commit `c1cb167`。
+- **来源**:GitHub [`zhl-HFUT/vtype-linux`](https://github.com/zhl-HFUT/vtype-linux),第三方移植,**非腾讯官方**;源码目录已于 2026-12-09 删除,需要时重新 clone 并检出 commit `c1cb167`;AppImage 备份在 `~/backup/wetype-migration-2026-12-03/`。
 - **组成**:微信输入法 3.5.4 APK(官方服务器下载、SHA-256 校验)+ 本机打补丁的 ARM64 引擎,经 `qemu-aarch64` 跑在 x86_64;`install --user` 落到 `~/.local/lib/wetype-ime/arm64/`(190 MB)。
 - **依赖**:`build-essential cmake libfcitx5core-dev file qemu-user-binfmt-hwe e2fsprogs unzip python3 python3-cryptography libsnappy1v5 openssl curl`;语音另需 `libopus0` + `pipewire-bin`(或 `pulseaudio-utils` / `alsa-utils`)。
   - Ubuntu 26.04 的 `qemu-user-static` 是虚包,实际装 `qemu-user-binfmt-hwe`;只有 `/usr/bin/qemu-aarch64`(没有 `-static` 文件名),构建时设 `QEMU_AARCH64=/usr/bin/qemu-aarch64`。
 - **构建**:
 
   ```bash
+  git clone https://github.com/zhl-HFUT/vtype-linux.git ~/src/vtype-linux
   cd ~/src/vtype-linux
+  git checkout c1cb167
   bash scripts/prepare_ndk.sh
   export ANDROID_NDK_HOME="$PWD/.deps/tools/android-ndk-r27c"
   QEMU_AARCH64=/usr/bin/qemu-aarch64 APPIMAGE_EXTRACT_AND_RUN=1 bash scripts/e2_img.sh

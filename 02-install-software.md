@@ -142,13 +142,13 @@ Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt �
 |---|---|
 | 来源 | GitHub `zhl-HFUT/vtype-linux`,commit `c1cb167`(非腾讯官方) |
 | 组成 | 微信输入法 3.5.4 APK(官方服务器下载、SHA-256 校验)+ 本机打补丁的 ARM64 引擎,经 `qemu-aarch64` 跑在 x86_64 |
-| 安装 | `./WeTypeIME-Engine-x86_64.AppImage install --user`;源码与 AppImage 在 `~/src/vtype-linux` |
+| 安装 | `./WeTypeIME-Engine-x86_64.AppImage install --user`;源码目录已于 2026-12-09 删除,AppImage 备份在 `~/backup/wetype-migration-2026-12-03/` |
 | 落点 | 引擎 `~/.local/lib/wetype-ime/arm64/`(190 MB);Fcitx5 插件 `~/.local/lib/fcitx5/libfcitx5-wetype.so`;输入法项 `wetype-im` |
 | 当前状态 | 与 rime 并存,独占 `wechat` 输入法组;用 `input-switch` 的 `org` / `wechat` 模式切换,见 [11-voice-input.md](11-voice-input.md) |
 | 云服务 | 2026-12-03 已关联手机:`paired/cloud_enabled/native_sync/snapshot_download` 均为 true |
 | 语音键 | 切到 `wechat` 时长按 **右 Alt**,松开上屏;切到 `org` 时微信语音键改为 `Ctrl+Alt+Shift+V` |
 | 语音标点 | 本地补丁 `cloud/语音识别.py` 把服务器返回的全角标点转半角(补丁存于备份目录) |
-| 切换/回退 | 日常切换用 `input-switch`(`org` / `wechat`);彻底卸载用 `~/backup/wetype-migration-2026-12-03/rollback.sh` |
+| 切换/回退 | 日常切换用 `input-switch`(`org` / `wechat`);彻底卸载用 `~/backup/wetype-migration-2026-12-03/rollback.sh`(脚本已改用该目录下备份的 AppImage) |
 
 自检 `test_bionic_daemon.py` PASS;2026-12-03 已关联手机,云候选/词库同步/语音均已启用。安装注意、个性化配置与切换见 [11-voice-input.md](11-voice-input.md)。
 
