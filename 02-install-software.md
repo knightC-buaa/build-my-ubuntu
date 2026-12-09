@@ -127,7 +127,7 @@ wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §
 |---|---|---|---|
 | `fcitx5` | `5.1.19-1` | apt(原有) | 现在作为主输入法框架运行;自带 `ibusfrontend`,接管 GNOME Wayland 的 `org.freedesktop.IBus` |
 | `fcitx5-vinput` | `2.4.2-1` | GitHub Release `fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb` | 语音输入插件;sha256 与 GitHub Release API 的 `digest` 一致;依赖仅 `fcitx5`,包内无 maintainer script。2026-12-03 起由微信拼音自带语音替代;**2026-12-09 起触发键随模式切换(`Alt_R` / `Ctrl+Alt+Shift+V`),服务由 `input-switch` 启动**(包未卸载) |
-| `fcitx5-rime` | `5.1.13-1` | apt(原有) | 仍安装,**2026-12-09 起独占 `org` 输入法组**(与微信输入法一键切换);复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
+| `fcitx5-rime` | `5.1.13-1` | apt(原有) | 仍安装,**2026-12-09 起独占 `org` 输入法组**(与微信输入法一键切换);复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/`;语法模型见 [11-voice-input.md](11-voice-input.md) |
 | `fcitx5-chinese-addons` | `5.1.12-1` | apt(原有) | pinyin 回退方案,当前不启用 |
 | Vinput provider | `wetype-stream` 1.0.0 | vinput-registry | 微信输入法流式(非官方协议,无需 key);语音输出已本地转半角标点;长期建议换 `xfyun-stream` 等正式 API |
 | GNOME 扩展 `kimpanel@kde.org` | 92 | extensions.gnome.org | 输入法面板;已安装并启用(`ACTIVE`),重登录后已复验 |

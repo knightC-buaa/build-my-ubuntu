@@ -2,7 +2,7 @@
 
 > **当前状态(2026-12-09):** **rime(原输入法)与微信拼音并存**,各占一个 fcitx5 输入法组(`org` / `wechat`);用 `input-switch` 的 `org` / `wechat` 模式一键切换,语音键随模式互换。当前位于 `org`(rime)。装了什么见 [02-install-software.md](02-install-software.md) §四。
 >
-> 本文只保留三块:**切换、安装注意、个性化配置**。
+> 本文保留四块:**切换、安装注意、个性化配置、手动输入优化**。
 
 ## 一、rime ⇄ 微信输入法一键切换
 
@@ -100,3 +100,12 @@ fcitx5-remote -n        # 应输出 rime
 - `Shift` 只切中英,不会把已输入的拼音原样上屏;要原样上屏请按 `Enter`。
 - 没有 `Ctrl+Shift+3` 那样的临时标点切换;微信只有 `AlwaysEnglishPunctuation` 开关。
 - 语音只支持**长按**,不支持 vinput 的短按开/关、命令面板、语音改选中文本。
+
+## 四、手动输入优化:万象语法模型(2026-12-09)
+
+- **模型**:`~/.local/share/fcitx5/rime/wanxiang-lts-zh-hans.gram`(383,928,364 字节,SHA-256 `9dee9f9135e46dd953cfd4d233d566d839f2447738503d6047211b2313ef8bf6`),来自 GitHub [`amzxyz/RIME-LMDG`](https://github.com/amzxyz/RIME-LMDG) 的 `LTS` 滚动 tag。
+- **配置**:`rime_ice.custom.yaml` 里的 `grammar:` 和 `translator/contextual_suggestions` / `translator/max_homophones`;参数取自 rime-ice main 的 `others/recipes/grammar.recipe.yaml`。
+- **依赖**:apt 的 `librime-plugin-octagram`(已装);模型**懒加载**,首次长句输入会稍慢。
+- **效果**:改善长句候选排序(2026-12-09 实测体感变好);不改任何按键。
+- **回滚**:删掉 `grammar:` / `translator/...` 配置和 `.gram` 文件,重新部署;备份在 `~/backup/rime-grammar-2026-12-09/rime_ice.custom.yaml`。
+- **跟 main**:`.custom.yaml` 和 `.gram` 不会被上游覆盖;若上游 grammar recipe 参数变化,手动同步。
