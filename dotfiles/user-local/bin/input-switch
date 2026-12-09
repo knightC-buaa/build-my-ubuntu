@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# 在 rime（原输入法）和微信输入法之间切换。
+#
+# 两个输入法各占一个 fcitx5 输入法组：org / wechat。
+# 语音键随模式互换，避免 vinput 和微信语音同时占用右 Alt。
+set -euo pipefail
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/conf"
+wetype_config="$config_dir/wetype.conf"
+vinput_config="$config_dir/vinput.conf"
+
+usage() {
+  cat >&2 <<'EOF'
+用法: input-switch {org|wechat}
+
+  org     切到原输入法 rime
+          微信语音键 -> Ctrl+Alt+Shift+V
+          vinput 触发键 -> Alt_R
+  wechat  切到微信输入法 wetype-im
+          微信语音键 -> Alt_R
+          vinput 触发键 -> Ctrl+Alt+Shift+V
+EOF
+  exit 2
+}
+
+# 只改指定 section 下的 0= 这一行，保留文件其余内容和权限。
+set_list_key() {
+  local config_file="$1"
+  local section_name="$2"
+  local key_value="$3"
+
+  if [[ ! -f "$config_file" ]]; then
+    echo "警告: 找不到 $config_file，跳过该项" >&2
+    return 0
+  fi
+  if ! grep -q "^\[$section_name\]$" "$config_file"; then
+    echo "警告: $config_file 中没有 [$section_name]，跳过该项" >&2
+    return 0
+  fi
+  sed -i "/^\[$section_name\]/,/^\[/ s/^0=.*/0=$key_value/" "$config_file"
+}
+
+reload_addon_config() {
+  local addon_name="$1"
+  busctl --user call org.fcitx.Fcitx5 /controller \
+    org.fcitx.Fcitx.Controller1 ReloadAddonConfig s "$addon_name" >/dev/null
+}
+
+switch_group() {
+  local group_name="$1"
+  local expected_input_method="$2"
+  local mode_name="$3"
+
+  reload_addon_config wetype
+  reload_addon_config vinput
+  systemctl --user start vinput-daemon.service >/dev/null 2>&1 || true
+
+  fcitx5-remote -g "$group_name" 2>/dev/null || true
+
+  local current_group=""
+  local current_input_method=""
+  for _ in 1 2 3 4 5; do
+    current_group="$(fcitx5-remote -q 2>/dev/null || true)"
+    current_input_method="$(fcitx5-remote -n 2>/dev/null || true)"
+    if [[ "$current_group" == "$group_name" ]]; then
+      break
+    fi
+    sleep 0.2
+  done
+
+  if [[ "$current_group" != "$group_name" ]]; then
+    echo "切换失败: 期望输入法组 $group_name，实际 ${current_group:-未知}" >&2
+    echo "检查 ~/.config/fcitx5/profile 是否有输入法组 [$group_name]" >&2
+    exit 1
+  fi
+
+  # 有输入焦点时校验当前输入法；没有焦点时 -n 为空，属于正常情况。
+  if [[ -n "$current_input_method" && "$current_input_method" != "$expected_input_method" ]]; then
+    echo "切换失败: 输入法组 $group_name 的默认输入法是 $expected_input_method，实际 $current_input_method" >&2
+    exit 1
+  fi
+
+  if [[ -n "$current_input_method" ]]; then
+    echo "已切换到 $mode_name: 输入法组=$current_group，输入法=$current_input_method"
+  else
+    echo "已切换到 $mode_name: 输入法组=$current_group（当前无输入焦点，获得焦点后生效）"
+  fi
+}
+
+case "${1:-}" in
+  org)
+    set_list_key "$wetype_config" "VoiceInputKey" "Control+Alt+Shift+V"
+    set_list_key "$vinput_config" "TriggerKey" "Alt_R"
+    switch_group "org" "rime" "原输入法(rime)"
+    ;;
+  wechat)
+    set_list_key "$wetype_config" "VoiceInputKey" "Alt_R"
+    set_list_key "$vinput_config" "TriggerKey" "Control+Alt+Shift+V"
+    switch_group "wechat" "wetype-im" "微信输入法"
+    ;;
+  *)
+    usage
+    ;;
+esac

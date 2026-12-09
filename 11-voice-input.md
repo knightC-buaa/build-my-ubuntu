@@ -1,18 +1,30 @@
-# 输入法:微信拼音(vtype-linux)
+# 输入法:rime ⇄ 微信拼音(vtype-linux)
 
-> **当前状态(2026-12-03):** 唯一输入法是 **微信拼音**(Fcitx5 + vtype-linux 第三方移植);rime 仍安装但不在输入法组;fcitx5-vinput 已停用。装了什么见 [02-install-software.md](02-install-software.md) §四。
+> **当前状态(2026-12-09):** **rime(原输入法)与微信拼音并存**,各占一个 fcitx5 输入法组(`org` / `wechat`);用 `input-switch` 的 `org` / `wechat` 模式一键切换,语音键随模式互换。当前位于 `org`(rime)。装了什么见 [02-install-software.md](02-install-software.md) §四。
 >
-> 本文只保留三块:**回退、安装注意、个性化配置**。
+> 本文只保留三块:**切换、安装注意、个性化配置**。
 
-## 一、回退到原输入法(rime)
+## 一、rime ⇄ 微信输入法一键切换
 
-一键回退:
+两个输入法**各占一个 fcitx5 输入法组**,微信输入法不卸载:
+
+| 命令 | 输入法组 | 当前输入法 | 微信语音键 | vinput 触发键 |
+|---|---|---|---|---|
+| `input-switch org` | `org` | `rime` | `Ctrl+Alt+Shift+V` | `Alt_R`(右 Alt) |
+| `input-switch wechat` | `wechat` | `wetype-im` | `Alt_R`(右 Alt) | `Ctrl+Alt+Shift+V` |
+
+- 脚本在 `~/.local/bin/input-switch`;改完两处语音键后调用 fcitx5 的 `ReloadAddonConfig`,再用 `fcitx5-remote -g` 切组,立即生效。
+- 输入法组定义在 `~/.config/fcitx5/profile`;`org` 是第 1 组,所以登录后默认是 rime。
+- 校验:`fcitx5-remote -q` 看组名,`fcitx5-remote -n` 看输入法;没有输入焦点时 `-n` 为空是正常的。
+- 语音键随模式互换,避免 vinput 与微信语音同时抢右 Alt。
+
+### 彻底移除微信输入法(不可逆)
+
+以下操作会卸载微信输入法,并恢复「只含 rime」的单组配置;日常切换**不要**用它:
 
 ```bash
 bash ~/backup/wetype-migration-2026-12-03/rollback.sh
 ```
-
-脚本会:退出 fcitx5 → 恢复只含 rime 的 profile → `AppImage uninstall --user` → 启动 fcitx5。
 
 手动等效:
 
@@ -25,7 +37,7 @@ setsid -f fcitx5 -d
 fcitx5-remote -n        # 应输出 rime
 ```
 
-- 恢复旧语音插件 vinput:`systemctl --user enable --now vinput-daemon.service`(会占用右 Alt;回退后微信拼音已卸载,不冲突)。
+- 恢复旧语音插件 vinput:`systemctl --user enable --now vinput-daemon.service`(会占用右 Alt;卸载微信后不冲突)。
 - 彻底清理(不可恢复):`rm -rf ~/.local/{lib,share,state}/wetype-ime ~/.config/wetype-ime ~/.config/fcitx5/conf/wetype.conf`。
 - rime 的数据 `~/.local/share/fcitx5/rime/` 全程未动。
 
@@ -64,12 +76,13 @@ fcitx5-remote -n        # 应输出 rime
 
 | 文件/服务 | 当前设置 |
 |---|---|
-| `~/.config/fcitx5/profile` | 组内只有 `wetype-im`;`DefaultIM=wetype-im`。rime 安装但不在组里 |
-| `~/.config/fcitx5/conf/wetype.conf` | `AlwaysEnglishPunctuation=True`;`ArrowKeysMoveCursor=True`;`[VoiceInputKey] 0=Alt_R` |
-| `vinput-daemon.service` | 已 `disable --now`(避免和微信语音抢右 Alt) |
+| `~/.config/fcitx5/profile` | 两个组:`org`(只有 `rime`)/ `wechat`(只有 `wetype-im`);`org` 是第 1 组 |
+| `~/.config/fcitx5/conf/wetype.conf` | `AlwaysEnglishPunctuation=True`;`ArrowKeysMoveCursor=True`;`[VoiceInputKey]` 随模式切换(见 §一) |
+| `~/.config/fcitx5/conf/vinput.conf` | `[TriggerKey]` 随模式切换(见 §一);`TriggerMode=Both` |
+| `vinput-daemon.service` | 未 enable;`input-switch` 会确保它已启动,未启动时由 D-Bus 按需拉起 |
 | 云服务 | 已关联手机;`wetype-sync.timer` 每 5 分钟续期 |
 
-当前按键:
+微信输入法(`wechat` 组)的按键:
 
 | 功能 | 键 |
 |---|---|
@@ -77,8 +90,10 @@ fcitx5-remote -n        # 应输出 rime
 | 拼音原样上屏 | `Enter` |
 | 选词/上屏 | 数字键、空格 |
 | 翻页 | `-` / `=`(也支持方向键、PgUp/PgDn) |
-| 语音 | 长按右 `Alt`,松开上屏;`Esc` 放弃 |
+| 语音 | 长按右 `Alt`(切到 `wechat` 时),松开上屏;`Esc` 放弃 |
 | 标点 | 默认英文标点,无临时切换热键 |
+
+`org` 组使用 rime 自身键位(雾凇拼音),不在上表;其语音走 vinput,长按右 `Alt`(切到 `org` 时)。
 
 与旧 rime/vinput 的差异:
 

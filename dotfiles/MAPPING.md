@@ -25,6 +25,7 @@
 | tree | ~/.claude/sounds | claude/sounds | 16 个 wav + README |
 | file | ~/.local/bin/vscode-ai-mode | user-local/bin/vscode-ai-mode | AI 补全开关 |
 | file | ~/.local/bin/autostart-dev-apps.sh | user-local/bin/autostart-dev-apps.sh | 开机自启脚本 |
+| file | ~/.local/bin/input-switch | user-local/bin/input-switch | 输入法切换(org / wechat),含语音键互换 |
 
 > **已知缺口**：`~/.claude/deepseek.key`（明文密钥）故意不入库，也不在本表；
 > 新机器由 `setup.sh install` 交互写入。`update-claude-code.sh` 依赖的

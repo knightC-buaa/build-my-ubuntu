@@ -60,7 +60,7 @@
 | **1 开发** | ✅ **完成** —— VS Code / Go / Python / uv / Rust |
 | **2 办公** | ✅ **完成** —— WPS 12.1.2.28080 / MarkText 0.23.0（2026-11-13）/ 微信 4.1.13.23 / PDF · 截图 · 剪贴板 · 播放器 |
 | **2 输入法** | ✅ **完成**(2026-10-13)—— ibus-rime + 雾凇拼音;**2026-10-27 已切到 fcitx5-rime**,见 §四「语音输入」 |
-| **输入法(当前)** | ✅ **完成**(2026-12-03)—— 默认改为**微信拼音**(vtype-linux),fcitx5-rime 保留备用,见 §四「微信拼音」 |
+| **输入法(当前)** | ✅ **完成**(2026-12-09)—— **rime 与微信拼音各占一个输入法组**,`input-switch` 一键切换,见 §四「微信拼音」 |
 | **语音输入** | ✅ **完成**(2026-10-27)—— fcitx5-rime + fcitx5-vinput,见 §四「语音输入」 |
 | **远程接入** | ✅ **完成**(2026-10-15)—— Tailscale 1.104.1 + OpenSSH + tmux,见 §四 |
 | **3 暂缓** | 按你要求搁置(DBeaver / Bruno / KVM) |
@@ -117,22 +117,22 @@ wetype-ime (vtype-linux c1cb167,微信拼音引擎;用户级安装 —— 见 §
 | **fcitx5-rime** | 换框架。功能更全(自定义短语/皮肤/更多方案),但要改 GTK/QT/`XMODIFIERS` 环境变量 + `im-config -n fcitx5` + **注销重登** | ❌ 未采 |
 
 > **2026-10-13** 曾配 `ibus-rime 1.6.0-1` + `iDvel/rime-ice`;相关安装记录已删除,ibus 整套(含引擎)与旧配置也于 2026-12-03 卸载清理。
-> ⚠️ **2026-10-27 起主输入法切到 fcitx5-rime + fcitx5-vinput**;2026-12-03 又改为**微信拼音**(vtype-linux),rime 保留安装、vinput 已停用。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
+> ⚠️ **2026-10-27 起主输入法切到 fcitx5-rime + fcitx5-vinput**;2026-12-03 改用**微信拼音**(vtype-linux);**2026-12-09 起 rime 与微信拼音各占一个输入法组,用 `input-switch` 一键切换**,vinput 的触发键随模式互换。当前状态见 **[11-voice-input.md](11-voice-input.md)**。
 
-### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27(已停用)
+### 语音输入(fcitx5-rime + fcitx5-vinput)—— 2026-10-27
 
-> 2026-12-03 起微信拼音自带语音接管,`vinput-daemon` 已停用;本节保留为历史与备用配置。
+> 2026-12-03 起微信拼音自带语音接管;2026-12-09 起 vinput 与微信语音的触发键随 `input-switch` 模式互换,两者都可用。
 
 | 包/组件 | 版本 | 来源 | 说明 |
 |---|---|---|---|
 | `fcitx5` | `5.1.19-1` | apt(原有) | 现在作为主输入法框架运行;自带 `ibusfrontend`,接管 GNOME Wayland 的 `org.freedesktop.IBus` |
-| `fcitx5-vinput` | `2.4.2-1` | GitHub Release `fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb` | 语音输入插件;sha256 与 GitHub Release API 的 `digest` 一致;依赖仅 `fcitx5`,包内无 maintainer script。**2026-12-03 已停用服务**,由微信拼音自带语音替代(包未卸载) |
-| `fcitx5-rime` | `5.1.13-1` | apt(原有) | 仍安装,**2026-12-03 起不在输入法组**(默认改为微信拼音);复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
+| `fcitx5-vinput` | `2.4.2-1` | GitHub Release `fcitx5-vinput_2.4.2-1_ubuntu24.04_amd64.deb` | 语音输入插件;sha256 与 GitHub Release API 的 `digest` 一致;依赖仅 `fcitx5`,包内无 maintainer script。2026-12-03 起由微信拼音自带语音替代;**2026-12-09 起触发键随模式切换(`Alt_R` / `Ctrl+Alt+Shift+V`),服务由 `input-switch` 启动**(包未卸载) |
+| `fcitx5-rime` | `5.1.13-1` | apt(原有) | 仍安装,**2026-12-09 起独占 `org` 输入法组**(与微信输入法一键切换);复用 rime-ice/THUOCL,用户数据在 `~/.local/share/fcitx5/rime/` |
 | `fcitx5-chinese-addons` | `5.1.12-1` | apt(原有) | pinyin 回退方案,当前不启用 |
 | Vinput provider | `wetype-stream` 1.0.0 | vinput-registry | 微信输入法流式(非官方协议,无需 key);语音输出已本地转半角标点;长期建议换 `xfyun-stream` 等正式 API |
 | GNOME 扩展 `kimpanel@kde.org` | 92 | extensions.gnome.org | 输入法面板;已安装并启用(`ACTIVE`),重登录后已复验 |
 
-vinput 的历史配置见本节;当前输入法与回退 → **[11-voice-input.md](11-voice-input.md)**(本节只记"装了什么")。
+vinput 的配置见本节;当前输入法与切换 → **[11-voice-input.md](11-voice-input.md)**(本节只记"装了什么")。
 
 ### 微信拼音(vtype-linux)—— 2026-12-03
 
@@ -144,13 +144,13 @@ Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt �
 | 组成 | 微信输入法 3.5.4 APK(官方服务器下载、SHA-256 校验)+ 本机打补丁的 ARM64 引擎,经 `qemu-aarch64` 跑在 x86_64 |
 | 安装 | `./WeTypeIME-Engine-x86_64.AppImage install --user`;源码与 AppImage 在 `~/src/vtype-linux` |
 | 落点 | 引擎 `~/.local/lib/wetype-ime/arm64/`(190 MB);Fcitx5 插件 `~/.local/lib/fcitx5/libfcitx5-wetype.so`;输入法项 `wetype-im` |
-| 当前状态 | **唯一输入法**(`DefaultIM=wetype-im`,组内只有 `wetype-im`);rime 仍装但不在组里,vinput 服务已停用 |
+| 当前状态 | 与 rime 并存,独占 `wechat` 输入法组;用 `input-switch` 的 `org` / `wechat` 模式切换,见 [11-voice-input.md](11-voice-input.md) |
 | 云服务 | 2026-12-03 已关联手机:`paired/cloud_enabled/native_sync/snapshot_download` 均为 true |
-| 语音键 | 长按 **右 Alt**,松开上屏;`Esc` 放弃 |
+| 语音键 | 切到 `wechat` 时长按 **右 Alt**,松开上屏;切到 `org` 时微信语音键改为 `Ctrl+Alt+Shift+V` |
 | 语音标点 | 本地补丁 `cloud/语音识别.py` 把服务器返回的全角标点转半角(补丁存于备份目录) |
-| 回退 | `~/backup/wetype-migration-2026-12-03/rollback.sh`;恢复 vinput:`systemctl --user enable --now vinput-daemon.service` |
+| 切换/回退 | 日常切换用 `input-switch`(`org` / `wechat`);彻底卸载用 `~/backup/wetype-migration-2026-12-03/rollback.sh` |
 
-自检 `test_bionic_daemon.py` PASS;2026-12-03 已关联手机,云候选/词库同步/语音均已启用。安装注意、个性化配置与回退见 [11-voice-input.md](11-voice-input.md)。
+自检 `test_bionic_daemon.py` PASS;2026-12-03 已关联手机,云候选/词库同步/语音均已启用。安装注意、个性化配置与切换见 [11-voice-input.md](11-voice-input.md)。
 
 ### 远程接入(Tailscale + OpenSSH + tmux)—— 2026-10-14/15
 
@@ -292,8 +292,8 @@ grep 允许的源 /var/log/unattended-upgrades/unattended-upgrades.log  # 下一
 |---|---|---|
 | **WPS Office** | 官方 deb —— ⚠️ **必须用 Chrome 点官网下载按钮** | 版本 **12.1.2.28080**。直链对 wget/curl 一律 **403**(整站按客户端指纹拦截,换 UA/Referer/加不加代理都无效),只有真浏览器能过。细节见 §六 |
 | **MarkText** | GitHub Release 官方 deb | **2026-11-13 已装 0.23.0**。开源 Markdown 编辑器,详见 §四「MarkText」 |
-| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎 `fcitx5-rime`** | 中期曾用 `ibus-rime`(2026-10-13),2026-10-27 配置迁到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为中文输入法使用(2026-12-03 起默认改为微信拼音,rime 保留备用);ibus 整套(含 `ibus-rime`)及旧配置已于 2026-12-03 删除 → [11-voice-input.md](11-voice-input.md) |
-| **fcitx5-vinput** | GitHub Release `ubuntu24.04_amd64.deb` | 2026-10-27 装;主输入法最终为 fcitx5-rime(复用 rime-ice),语音走微信输入法流式 → [11-voice-input.md](11-voice-input.md) |
+| **雾凇拼音** | 方案: GitHub `iDvel/rime-ice`;**引擎 `fcitx5-rime`** | 中期曾用 `ibus-rime`(2026-10-13),2026-10-27 配置迁到 `~/.local/share/fcitx5/rime/`,由 fcitx5-rime 作为中文输入法使用(2026-12-09 起与微信拼音各占一个输入法组,一键切换);ibus 整套(含 `ibus-rime`)及旧配置已于 2026-12-03 删除 → [11-voice-input.md](11-voice-input.md) |
+| **fcitx5-vinput** | GitHub Release `ubuntu24.04_amd64.deb` | 2026-10-27 装;2026-12-09 起触发键随 `input-switch` 模式互换,语音仍走微信输入法流式 → [11-voice-input.md](11-voice-input.md) |
 | **微信** | 官方 deb(`weixin.qq.com` Linux 版) | 官方原生版,非 Wine |
 | QQ | 官方 deb(`im.qq.com`) | ○ |
 | PDF | apt: `okular` `pdfarranger` `xournalpp` | xournalpp 用于手写批注 |
