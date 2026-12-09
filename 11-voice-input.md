@@ -4,7 +4,7 @@
 >
 > **源码状态(2026-12-09):** `~/src/vtype-linux` 已删除;已安装的微信引擎(`~/.local/lib/wetype-ime/`,190 MB)不受影响。需要重建时重新 clone;AppImage 与半角补丁备份在 `~/backup/wetype-migration-2026-12-03/`。
 >
-> 本文保留四块:**切换、安装注意、个性化配置、手动输入优化**。
+> 本文保留五块:**切换、安装注意、个性化配置、手动输入优化、跟 main 记录**。
 
 ## 一、rime ⇄ 微信输入法一键切换
 
@@ -112,3 +112,13 @@ fcitx5-remote -n        # 应输出 rime
 - **效果**:改善长句候选排序(2026-12-09 实测体感变好);不改任何按键。
 - **回滚**:删掉 `grammar:` / `translator/...` 配置和 `.gram` 文件,重新部署;备份在 `~/backup/rime-grammar-2026-12-09/rime_ice.custom.yaml`。
 - **跟 main**:`.custom.yaml` 和 `.gram` 不会被上游覆盖;若上游 grammar recipe 参数变化,手动同步。
+
+## 五、跟 main 的更新记录(2026-12-09)
+
+- 本机装的是 2026-10-13 的 main 快照;2026-12-09 一次性对齐到 main `31ab2d1`(2026-12-08)。
+- 实际有差异并被覆盖的只有 7 个文件:`cn_dicts/base.dict.yaml`、`cn_dicts/ext.dict.yaml`、`cn_dicts/tencent.dict.yaml`、`en_dicts/en.dict.yaml`、`en_dicts/en_ext.dict.yaml`、`lua/number_translator.lua`、`lua/select_character.lua`。
+- `default.yaml`、`rime_ice.schema.yaml`、`melt_eng.*`、`radical_pinyin.*`、`symbols_*`、`t9`、各双拼 schema 与 main 一致,未动。
+- 本地保留:`rime_ice.dict.yaml`(THUOCL 导入)、`custom_phrase.txt`、所有 `*.custom.yaml`、`wanxiang-lts-zh-hans.gram`、`rime_ice.userdb/`、`installation.yaml`、`user.yaml`。
+- 同时把 `Shift_L: commit_code` 显式写进 `default.custom.yaml`,和 `Shift_R` 一起锁定;这是跟 main 后唯一需要防上游默认值变化的键。
+- 更新触发了词库重建;`cn_dicts/41448` 大字表未启用,约 2007 条生僻字地名/人名条目被跳过(`Encode failure`),不影响日常输入。需要这些词时再启用大字表。
+- 本次为一次性手动更新,未建自动脚本;下次跟 main 时只覆盖上游文件,保留上面列出的本地文件。备份在 `~/backup/rime-main-2026-12-09/`(不含 `build/` 与 `sync/`)。
