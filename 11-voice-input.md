@@ -83,6 +83,9 @@ fcitx5-remote -n        # 应输出 rime
 | `~/.config/fcitx5/conf/wetype.conf` | `AlwaysEnglishPunctuation=True`;`ArrowKeysMoveCursor=True`;`[VoiceInputKey]` 随模式切换(见 §一) |
 | `~/.config/fcitx5/conf/vinput.conf` | `[TriggerKey]` 随模式切换(见 §一);`TriggerMode=Both` |
 | `vinput-daemon.service` | 未 enable;`input-switch` 会确保它已启动,未启动时由 D-Bus 按需拉起 |
+| `~/.local/share/fcitx5/rime/default.custom.yaml` | `Shift_L` / `Shift_R` = `commit_code`;方案选单 = `Control+Alt+space` |
+| `~/.local/share/fcitx5/rime/rime_ice.custom.yaml` | 中文默认半角标点(`switches/@1/reset: 1`);万象语法模型参数(见 §四) |
+| `~/.local/share/fcitx5/rime/custom_phrase.txt` | 仍是上游示例,未添加个人短语 |
 | 云服务 | 已关联手机;`wetype-sync.timer` 每 5 分钟续期 |
 
 微信输入法(`wechat` 组)的按键:
@@ -120,5 +123,6 @@ fcitx5-remote -n        # 应输出 rime
 - `default.yaml`、`rime_ice.schema.yaml`、`melt_eng.*`、`radical_pinyin.*`、`symbols_*`、`t9`、各双拼 schema 与 main 一致,未动。
 - 本地保留:`rime_ice.dict.yaml`(THUOCL 导入)、`custom_phrase.txt`、所有 `*.custom.yaml`、`wanxiang-lts-zh-hans.gram`、`rime_ice.userdb/`、`installation.yaml`、`user.yaml`。
 - 同时把 `Shift_L: commit_code` 显式写进 `default.custom.yaml`,和 `Shift_R` 一起锁定;这是跟 main 后唯一需要防上游默认值变化的键。
+- 冻结边界:只锁你特意改过的键——左右 `Shift`、`Control+Alt+space`、语音键(当前输入法右 `Alt`,非当前侧 `Ctrl+Alt+Shift+V`)、中文默认半角标点;其他上游默认键随 main,不做快照或冒烟检查。
 - 更新触发了词库重建;`cn_dicts/41448` 大字表未启用,约 2007 条生僻字地名/人名条目被跳过(`Encode failure`),不影响日常输入。需要这些词时再启用大字表。
 - 本次为一次性手动更新,未建自动脚本;下次跟 main 时只覆盖上游文件,保留上面列出的本地文件。备份在 `~/backup/rime-main-2026-12-09/`(不含 `build/` 与 `sync/`)。
