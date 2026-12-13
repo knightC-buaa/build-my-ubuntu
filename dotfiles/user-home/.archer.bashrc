@@ -23,6 +23,7 @@ alias claude-auto='claude --dangerously-skip-permissions'
 alias topmem='echo "ps -eo pid,%mem,comm --sort=-%mem | head" && echo && ps -eo pid,%mem,comm --sort=-%mem | head'
 alias code-bashrc='code __HOME__/.archer.bashrc'
 alias agy='antigravity-ide'
+alias chrome='google-chrome'
 
 #region Conda 环境快捷别名
   # conda activate <environment_name>
