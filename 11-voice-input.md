@@ -126,3 +126,14 @@ fcitx5-remote -n        # 应输出 rime
 - 冻结边界:只锁你特意改过的键——左右 `Shift`、`Control+Alt+space`、语音键(当前输入法右 `Alt`,非当前侧 `Ctrl+Alt+Shift+V`)、中文默认半角标点;其他上游默认键随 main,不做快照或冒烟检查。
 - 更新触发了词库重建;`cn_dicts/41448` 大字表未启用,约 2007 条生僻字地名/人名条目被跳过(`Encode failure`),不影响日常输入。需要这些词时再启用大字表。
 - 本次为一次性手动更新,未建自动脚本;下次跟 main 时只覆盖上游文件,保留上面列出的本地文件。备份在 `~/backup/rime-main-2026-12-09/`(不含 `build/` 与 `sync/`)。
+
+## 六、问题记录
+
+### 2026-12-19:vinput 语音松开右 Alt 后延迟约 8 秒上屏
+
+- **现象**:`org` 组下长按右 `Alt` 语音输入,识别文字已实时出现,但松开后约 8 秒才上屏。
+- **根因**:vinput 的 WeType provider(`~/.local/share/vinput/providers/wetype/streaming`)结束轮询时等响应 `field 14`(润色文本)非空;2026-12-19 00:15 起微信 4548 接口不再返回 `field 14`,只用 `field 5 = 1` 标记结束,导致每次耗满 `VINPUT_ASR_FINISH_GRACE_SECS=5`(加 VAD 等体感约 8 秒)。
+- **排除本地更新**:`vinput-daemon` 二进制(2026-10-14)、provider、配置与设备身份(2026-10-27)均未变;日志显示 12-01~12-18 正常(0.3~1.2s),12-19 00:15 起突变 5001~5003ms。
+- **修复**:`voice()` 改为返回 `(text, int(reply.get(5, 0)) == 1)`;结束判定改为 `if end and ended: polished = raw or text`。实测 `final` 从 5002ms 降到 168~247ms。原文件备份为同目录 `streaming.bak-20261219-before-final-fix`。
+- **排查入口**:`journalctl --user -u vinput-daemon | grep 'command streaming stderr'`,看 `[wetype] ... polls=77 final=5002ms` 即命中。
+- **注意**:provider 升级或重装会覆盖此修复,需复查。
