@@ -143,11 +143,11 @@
   "terminal.integrated.initialHint": false,
   "workbench.secondarySideBar.defaultVisibility": "visible",
   "redhat.telemetry.enabled": false,
-  "chat.editor.fontSize": 16,
-  "chat.fontSize": 16,
+  "chat.editor.fontSize": 17,
+  "chat.fontSize": 17,
   "debug.console.fontSize": 16,
   "scm.inputFontSize": 15,
-  "markdown.preview.fontSize": 16,
+  "markdown.preview.fontSize": 17,
   // 开机自启脚本会把 VS Code 一起拉起（见 04-ubuntu-settings.md）：新窗口一律最大化
   "window.newWindowDimensions": "maximized",
   // Alt+Tab 切回时，桌面只把 Alt 松开事件交给 VSCode 而拿走了 Tab，菜单栏会把这次
@@ -169,5 +169,6 @@
     "*.md": "vscode.markdown.editor"
   },
   "explorer.confirmDragAndDrop": false,
+  "claudeCode.newLook": true,
 // <<< vscode-ai-mode <<<
 }

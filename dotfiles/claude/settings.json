@@ -47,6 +47,11 @@
             "type": "command",
             "command": "bash __HOME__/.claude/scripts/update-claude-code.sh",
             "async": true
+          },
+          {
+            "type": "command",
+            "command": "bash __HOME__/.claude/scripts/vscode-claude-ext-user-msg-style.sh",
+            "async": true
           }
         ]
       }
