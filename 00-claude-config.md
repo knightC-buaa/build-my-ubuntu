@@ -159,13 +159,22 @@ claude mcp add -s user chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --no
 - **旧副本**:`~/.claude/backups` 中原含 key 的备份与 `~/.claude/file-history` 已删除;5 个 transcript 与 2 个 VS Code History 仍含旧 key,轮换后失效,保留作为历史记录。
 - **验证**:新会话在 `ANTHROPIC_AUTH_TOKEN` 未设置时通过 `apiKeyHelper` 认证成功;Bash 工具环境中无该变量。
 
-**2026-10-31 · 多 Provider 切换(当前状态)**
+**2026-10-31 · 多 Provider 切换(2026-10-31 状态,后续变化见下条)**
 
 - 普通 `claude` 仍走 DeepSeek;`claude-glm` / `claude-mimo` 通过 `--settings` 加载 `~/.claude/providers/{glm,mimo}.json`,不修改主 `settings.json`。
 - 密钥存 GNOME 钥匙环:GLM `com.archer.ClaudeCode.GLM`、MiMo `com.archer.ClaudeCode.MiMo`;helper 为 `~/.claude/scripts/{glm,mimo}-key`,写入/轮换用 `set-provider-key glm|mimo`。
 - 模型:GLM 默认 `glm-5.3-flash[1m]`,`--model opus` → `glm-5.3[1m]`;MiMo 默认 `mimo-v2.6-flash[1m]`,`--model opus` → `mimo-v2.6-pro[1m]`;MiMo 默认关闭 thinking。
 - 启动器在 `~/.local/bin/claude-glm` / `claude-mimo`;三类会话可同时运行。
 - 验证:四组 `--no-session-persistence` 探测均返回 `OK`,`modelUsage` 分别为上述四个模型。
+
+**2026-12-23 · 六个启动器与 VSCode 会话自动沿用原 Provider(当前状态)**
+
+- 新增 `~/.claude/providers/deepseek.json`(原 `settings.json` 里 DeepSeek 的 `env` 与 `apiKeyHelper`,不改 `settings.json`),补齐 `~/.local/bin/claude-ds`。
+- 共 6 个启动器:`claude-{glm,mimo,ds}` 供终端显式选择 provider;`claude-{glm,mimo,ds}-vscode` 供扩展使用(薄壳,声明各自的默认 provider,统一转交 `~/.claude/scripts/claude-vscode-route`)。
+- VSCode 扩展的 `claudeCode.claudeProcessWrapper` 会把扩展自带 claude 二进制路径作为第 1 个参数传入;当前指向 `/home/archer/.local/bin/claude-glm-vscode`,即**新会话**默认 GLM,换 `-vscode` 脚本即可换新会话默认。
+- **旧会话恢复沿用原 provider**:路由核心见参数带 `--resume=<id>`(或 `--resume <id>`)时,读 `~/.claude/projects/*/<id>.jsonl` 中第一条 `message.model`,按各 profile `env` 的 `*_MODEL`(去掉 `[1m]` 后缀)匹配 provider;新会话、无法推断或匹配有歧义时回退到脚本默认 provider。
+- 验证:用回显参数的假 claude 测过(旧 GLM 会话→`glm.json`、旧 DeepSeek 会话→`deepseek.json`、新会话/未知会话 id→脚本默认);真实自带 claude 经壳 `--version` 正常。
+- 已纳入 dotfiles 映射(`dotfiles/MAPPING.md`):6 个启动器、`claude-vscode-route`、provider key 脚本与 `~/.claude/providers/`。
 
 ## 本次不做 / 待后续
 

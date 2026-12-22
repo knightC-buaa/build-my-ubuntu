@@ -72,7 +72,7 @@ journalctl -t dotfiles-sync -n 50 --no-pager
 ## 已知缺口
 
 - `~/.claude/deepseek.key`（明文密钥）故意不入库；由 `setup.sh install` 交互写入。
-- `~/.claude/providers/`、Continue 配置、字体、输入法、`~/.tmux.conf` 不在当前映射范围。
+- Continue 配置、字体、输入法、`~/.tmux.conf` 不在当前映射范围。
 - `/etc/sudoers.d/claude-code-update` 是 root 文件，由 `setup.sh install` 创建。
 
 ## 回滚

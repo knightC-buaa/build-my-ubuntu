@@ -32,6 +32,7 @@ BACKUP_ROOT = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state")) / "d
 # 只放真正含绝对 home 路径的文本文件；脚本里的 $HOME 保持原样。
 TEMPLATE_PATHS = {
     "claude/settings.json",
+    "vscode/settings.json",
     "user-home/.archer.bashrc",
     "autostart/autostart-dev-apps.desktop",
 }
