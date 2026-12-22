@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+PROFILE="$HOME/.claude/providers/deepseek.json"
+CLAUDE_BIN="$(command -v claude)" || {
+  echo "claude-ds: claude not found" >&2
+  exit 127
+}
+[ -x "$CLAUDE_BIN" ] || {
+  echo "claude-ds: $CLAUDE_BIN is not executable" >&2
+  exit 127
+}
+[ -r "$PROFILE" ] || {
+  echo "claude-ds: missing $PROFILE" >&2
+  exit 1
+}
+
+# Prevent inheriting another provider's config from a parent session/shell.
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL \
+      ANTHROPIC_MODEL ANTHROPIC_DEFAULT_SONNET_MODEL \
+      ANTHROPIC_DEFAULT_OPUS_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL \
+      ANTHROPIC_SMALL_FAST_MODEL CLAUDE_CODE_AUTO_COMPACT_WINDOW \
+      MAX_THINKING_TOKENS CLAUDE_CODE_DISABLE_THINKING
+
+exec "$CLAUDE_BIN" --settings "$PROFILE" "$@"

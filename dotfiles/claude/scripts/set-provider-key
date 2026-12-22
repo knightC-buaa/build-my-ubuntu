@@ -1,0 +1,79 @@
+#!/usr/bin/python3
+"""Store a provider API key in the GNOME keyring.
+
+Usage: set-provider-key <glm|mimo>
+The key is read with getpass, so it is never echoed, written to disk, or
+recorded in shell history. Extra argv is rejected so a key cannot be passed
+on the command line.
+"""
+import getpass
+import sys
+
+PROVIDERS = {
+    "glm": (
+        "com.archer.ClaudeCode.GLM",
+        {"service": "glm-claude", "account": "archer"},
+        "GLM",
+    ),
+    "mimo": (
+        "com.archer.ClaudeCode.MiMo",
+        {"service": "mimo-claude", "account": "archer"},
+        "MiMo",
+    ),
+}
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] not in PROVIDERS:
+        print("usage: set-provider-key <glm|mimo>", file=sys.stderr)
+        return 2
+
+    schema_name, attributes, label = PROVIDERS[sys.argv[1]]
+    try:
+        import gi
+
+        gi.require_version("Secret", "1")
+        from gi.repository import Secret
+    except Exception as exc:
+        print(f"set-provider-key: GNOME Secret unavailable: {exc}", file=sys.stderr)
+        return 1
+
+    key = getpass.getpass(f"New {label} API key: ").strip()
+    if not key:
+        print("set-provider-key: empty key, nothing stored", file=sys.stderr)
+        return 1
+
+    schema = Secret.Schema.new(
+        schema_name,
+        Secret.SchemaFlags.NONE,
+        {
+            "service": Secret.SchemaAttributeType.STRING,
+            "account": Secret.SchemaAttributeType.STRING,
+        },
+    )
+
+    # Replace any previous item so lookups never return a stale key.
+    try:
+        Secret.password_clear_sync(schema, attributes, None)
+    except Exception:
+        pass
+
+    stored = Secret.password_store_sync(
+        schema,
+        attributes,
+        Secret.COLLECTION_DEFAULT,
+        f"{label} API key for Claude Code",
+        key,
+        None,
+    )
+    value = Secret.password_lookup_sync(schema, attributes, None) if stored else None
+    if not stored or value != key:
+        print(f"set-provider-key: failed to store/verify {label} key", file=sys.stderr)
+        return 1
+
+    print(f"stored {label} key in GNOME keyring", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

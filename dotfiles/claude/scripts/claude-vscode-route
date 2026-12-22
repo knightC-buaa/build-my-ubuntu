@@ -1,0 +1,139 @@
+#!/usr/bin/python3
+"""Run the bundled Claude Code with the provider profile for a session.
+
+Usage: claude-vscode-route <default-provider> <bundled-claude> [args...]
+
+A resumed session (--resume <id>) keeps the provider it originally used, read
+from the model recorded in its transcript. New sessions, and sessions whose
+provider cannot be inferred, use <default-provider>.
+"""
+import glob
+import json
+import os
+import re
+import sys
+
+PROVIDERS_DIR = os.path.expanduser("~/.claude/providers")
+PROJECTS_DIR = os.path.expanduser("~/.claude/projects")
+
+# Prevent inheriting another provider's config from a parent session/shell.
+ENV_TO_UNSET = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+    "ANTHROPIC_SMALL_FAST_MODEL",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
+    "MAX_THINKING_TOKENS",
+    "CLAUDE_CODE_DISABLE_THINKING",
+)
+
+MODEL_SUFFIX_RE = re.compile(r"\[[^\]]*\]$")
+SAFE_SESSION_ID_RE = re.compile(r"[A-Za-z0-9._-]+")
+
+
+def fail(message, code):
+    print(f"claude-vscode-route: {message}", file=sys.stderr)
+    sys.exit(code)
+
+
+def find_resume_session_id(args):
+    for i, arg in enumerate(args):
+        if arg.startswith("--resume="):
+            return arg[len("--resume="):]
+        if arg == "--resume" and i + 1 < len(args):
+            return args[i + 1]
+    return None
+
+
+def transcript_model(session_id):
+    if not SAFE_SESSION_ID_RE.fullmatch(session_id):
+        return None
+    pattern = os.path.join(PROJECTS_DIR, "*", f"{session_id}.jsonl")
+    for path in glob.glob(pattern):
+        try:
+            with open(path, encoding="utf-8") as handle:
+                for line in handle:
+                    try:
+                        entry = json.loads(line)
+                    except ValueError:
+                        continue
+                    model = (entry.get("message") or {}).get("model")
+                    if model:
+                        return model
+        except OSError:
+            continue
+    return None
+
+
+def normalize_model(model):
+    return MODEL_SUFFIX_RE.sub("", model)
+
+
+def matching_profiles(model):
+    wanted = normalize_model(model)
+    matches = []
+    for path in sorted(glob.glob(os.path.join(PROVIDERS_DIR, "*.json"))):
+        try:
+            with open(path, encoding="utf-8") as handle:
+                profile = json.load(handle)
+        except (OSError, ValueError):
+            continue
+        env = profile.get("env") or {}
+        models = {
+            normalize_model(value)
+            for key, value in env.items()
+            if key.endswith("_MODEL") and isinstance(value, str)
+        }
+        if wanted in models:
+            matches.append(os.path.splitext(os.path.basename(path))[0])
+    return matches
+
+
+def main():
+    if len(sys.argv) < 3 or not sys.argv[2]:
+        fail("usage: claude-vscode-route <default-provider> <bundled-claude> [args...]", 127)
+
+    default_provider = sys.argv[1]
+    bundled_claude = sys.argv[2]
+    args = sys.argv[3:]
+
+    if not os.access(bundled_claude, os.X_OK):
+        fail(f"{bundled_claude} is not executable", 127)
+
+    provider = default_provider
+    session_id = find_resume_session_id(args)
+    if session_id:
+        model = transcript_model(session_id)
+        if model:
+            matches = matching_profiles(model)
+            if len(matches) == 1:
+                provider = matches[0]
+            elif len(matches) > 1:
+                print(
+                    f"claude-vscode-route: model {model} (session {session_id}) "
+                    f"matches profiles {', '.join(matches)}; using {default_provider}",
+                    file=sys.stderr,
+                )
+            else:
+                print(
+                    f"claude-vscode-route: no profile for model {model} "
+                    f"(session {session_id}); using {default_provider}",
+                    file=sys.stderr,
+                )
+
+    profile = os.path.join(PROVIDERS_DIR, f"{provider}.json")
+    if not os.access(profile, os.R_OK):
+        fail(f"missing {profile}", 1)
+
+    for name in ENV_TO_UNSET:
+        os.environ.pop(name, None)
+
+    os.execv(bundled_claude, [bundled_claude, "--settings", profile, *args])
+
+
+if __name__ == "__main__":
+    main()

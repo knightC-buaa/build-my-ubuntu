@@ -1,0 +1,11 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.xiaomimimo.com/anthropic",
+    "ANTHROPIC_MODEL": "mimo-v2.6-flash[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "mimo-v2.6-flash[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "mimo-v2.6-pro[1m]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "mimo-v2.6-flash[1m]",
+    "CLAUDE_CODE_DISABLE_THINKING": "1"
+  },
+  "apiKeyHelper": "/home/archer/.claude/scripts/mimo-key"
+}

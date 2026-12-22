@@ -1,0 +1,54 @@
+#!/usr/bin/python3
+"""Print a provider API key from the GNOME keyring.
+
+Usage: provider-key <glm|mimo>
+Prints only the key on stdout; diagnostics go to stderr.
+"""
+import sys
+
+PROVIDERS = {
+    "glm": (
+        "com.archer.ClaudeCode.GLM",
+        {"service": "glm-claude", "account": "archer"},
+    ),
+    "mimo": (
+        "com.archer.ClaudeCode.MiMo",
+        {"service": "mimo-claude", "account": "archer"},
+    ),
+}
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] not in PROVIDERS:
+        print("usage: provider-key <glm|mimo>", file=sys.stderr)
+        return 2
+
+    schema_name, attributes = PROVIDERS[sys.argv[1]]
+    try:
+        import gi
+
+        gi.require_version("Secret", "1")
+        from gi.repository import Secret
+    except Exception as exc:
+        print(f"provider-key: GNOME Secret unavailable: {exc}", file=sys.stderr)
+        return 1
+
+    schema = Secret.Schema.new(
+        schema_name,
+        Secret.SchemaFlags.NONE,
+        {
+            "service": Secret.SchemaAttributeType.STRING,
+            "account": Secret.SchemaAttributeType.STRING,
+        },
+    )
+    value = Secret.password_lookup_sync(schema, attributes, None)
+    if not value:
+        print(f"provider-key: key not found for {sys.argv[1]}", file=sys.stderr)
+        return 1
+
+    sys.stdout.write(value)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

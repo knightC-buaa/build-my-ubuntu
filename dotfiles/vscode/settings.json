@@ -2,7 +2,11 @@
 // 自 Windows 移植并适配（源: D:\CDiskMigration\VSCode\Roaming-Code\User\settings.json）
 // 本机 VS Code 的全部配置与取舍记录: ~/build-my-ubuntu/05-vscode-settings.md
 {
-  // 升级交给 apt 的 unattended-upgrades（每日自动升，见 ~/build-my-ubuntu/02-install-software.md §四）
+  "claudeCode.preferredLocation": "panel",
+  // 扩展按钮启动的会话统一经此 wrapper 走 GLM；换 MiMo/DeepSeek 改这里对应的 claude-*-vscode 路径。
+  "claudeCode.claudeProcessWrapper": "__HOME__/.local/bin/claude-glm-vscode",
+
+  // vscode升级交给 apt 的 unattended-upgrades（每日自动升，见 ~/build-my-ubuntu/02-install-software.md §四）
   // manual = 不在启动时/后台自动检查；要更新就从「帮助 → 检查更新」手动查
   "update.mode": "manual",
   // (已移除) update.enableWindowsBackgroundUpdates —— Windows 专属
@@ -134,7 +138,6 @@
   "python.defaultInterpreterPath": "/usr/bin/python3",
   // (已移除) python.condaPath —— Linux 上尚未安装 conda
   "remote.SSH.localServerDownload": "off",
-  "claudeCode.preferredLocation": "panel",
   // AI 补全的开关集中在文件尾部的 vscode-ai-mode 块(由 use-* 命令管理),此处不再单列。
   "explorer.confirmDelete": false,
   "[javascript]": {
@@ -165,8 +168,9 @@
   "github.copilot.nextEditSuggestions.enabled": false,
   "workbench.editorAssociations": {
     "*.copilotmd": "vscode.markdown.preview.editor",
+    "{hexdiff}:/**/*": "hexEditor.hexedit",
     "{hexdiff}:/**/*.*": "hexEditor.hexedit",
-    "*.md": "vscode.markdown.editor"
+    "*.md": "vscode.markdown.preview.editor"
   },
   "explorer.confirmDragAndDrop": false,
   "claudeCode.newLook": true,

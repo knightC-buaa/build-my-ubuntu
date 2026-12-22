@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/python3 /home/archer/.claude/scripts/provider-key mimo
