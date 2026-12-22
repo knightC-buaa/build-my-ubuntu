@@ -176,6 +176,15 @@ claude mcp add -s user chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --no
 - 验证:用回显参数的假 claude 测过(旧 GLM 会话→`glm.json`、旧 DeepSeek 会话→`deepseek.json`、新会话/未知会话 id→脚本默认);真实自带 claude 经壳 `--version` 正常。
 - 已纳入 dotfiles 映射(`dotfiles/MAPPING.md`):6 个启动器、`claude-vscode-route`、provider key 脚本与 `~/.claude/providers/`。
 
+**2026-12-23 · 配置审计后的清理(当前状态)**
+
+- `~/.claude/CLAUDE.md`:由 114 行压缩为 74 行;标题改为 `# Claude 配置与协作规则` + `## 1`–`## 7` 编号结构,使其与自身第 3 节的 Markdown 格式规则一致;原「通用编码准则」49 行替换为 5 条精简规则,删除了强制编码前提问、固定 2-3 方案、困惑即暂停及通用美德等条目。
+- `~/.claude/settings.json`:删除顶层 `model: "opus"`,主模型只由 `env.ANTHROPIC_MODEL` 决定;新增顶层 `autoCompactWindow: 600000`,统一各 provider 的自动压缩窗口;`ANTHROPIC_DEFAULT_HAIKU_MODEL` 改为 `deepseek-flash`(不带 `[1m]`),对齐 DeepSeek 官方推荐,`ANTHROPIC_DEFAULT_OPUS_MODEL` 仍为 `deepseek-flash[1m]`。
+- `~/.claude/providers/deepseek.json`:`ANTHROPIC_DEFAULT_HAIKU_MODEL` 同步改为 `deepseek-flash`。
+- `~/.claude/providers/glm.json`:移除 `CLAUDE_CODE_AUTO_COMPACT_WINDOW: "1000000"`,改为继承全局 `autoCompactWindow`;当前 `ANTHROPIC_DEFAULT_OPUS_MODEL` 为 `glm-5.3-flashx[1m]`(修正 2026-10-31 条目中 `glm-5.3[1m]` 的旧记录)。
+- Superpowers 插件:`7.0.0` → `7.0.2`(官方 marketplace 当前版本,重启会话生效;插件版本不由 dotfiles 同步)。
+- 本次保留未改:`includeCoAuthoredBy`、`skipDangerousModePermissionPrompt` 与 `claude-auto`、`CLAUDE_CODE_SUBAGENT_MODEL`、GLM/MiMo 的 haiku 映射、MiMo 的 `CLAUDE_CODE_DISABLE_THINKING`。
+
 ## 本次不做 / 待后续
 
 - 不迁 Windows 项目记忆与对话历史。
