@@ -35,6 +35,12 @@ TEMPLATE_PATHS = {
     "vscode/settings.json",
     "user-home/.archer.bashrc",
     "autostart/autostart-dev-apps.desktop",
+    "antigravity-plugin/migrated-settings/rules/claude.md",
+    "antigravity-plugin/migrated-settings/hooks.json",
+    "antigravity-router/config.json",
+    "user-local/bin/antigravity-ide",
+    "user-local/bin/agy",
+    "user-local/bin/antigravity-router",
 }
 
 # 只匹配“看起来像真实凭据”的形态，避免把 apiKeyHelper 这类路径误判为密钥。
