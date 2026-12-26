@@ -1,0 +1,243 @@
+#!/usr/bin/python3
+"""Switch Antigravity between its two model modes.
+
+Modes:
+  gateway  Use the local unified gateway (~/.local/bin/antigravity-router) so
+           DeepSeek and Gemini API models appear together in Antigravity's
+           model picker and can be switched per conversation.
+  google   Remove the gateway and model catalog from config.json so
+           Antigravity uses the signed-in Google account and its built-in
+           subscription models.
+  status   Show the current mode and whether the local gateway is reachable.
+
+Only the top-level gateway/models keys in ~/.gemini/config/config.json are
+managed; plugins, userSettings and any other keys are preserved.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+HOME = Path.home()
+ANTIGRAVITY_CONFIG = Path(os.environ.get("ANTIGRAVITY_CONFIG_PATH", HOME / ".gemini" / "config" / "config.json"))
+ROUTER_CONFIG = Path(os.environ.get("ANTIGRAVITY_ROUTER_CONFIG", HOME / ".config" / "antigravity-router" / "config.json"))
+BACKUP_DIR = HOME / ".local" / "share" / "antigravity-mode" / "backups"
+MAX_BACKUPS = 30
+SERVICE_NAME = "antigravity-router"
+
+
+def load_json(path: Path) -> dict[str, Any]:
+    """Read a JSON object from disk."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} is not a JSON object")
+    return data
+
+
+def backup_config(path: Path) -> Path:
+    """Copy the current Antigravity config aside before rewriting it."""
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    backup_path = BACKUP_DIR / f"config.json.{stamp}.bak"
+    suffix = 1
+    while backup_path.exists():
+        backup_path = BACKUP_DIR / f"config.json.{stamp}.{suffix}.bak"
+        suffix += 1
+    shutil.copy2(path, backup_path)
+    os.chmod(backup_path, 0o600)
+
+    backups = sorted(BACKUP_DIR.glob("config.json.*.bak"), key=lambda p: p.stat().st_mtime)
+    for old_backup in backups[:-MAX_BACKUPS]:
+        old_backup.unlink(missing_ok=True)
+    return backup_path
+
+
+def write_config(path: Path, data: dict[str, Any]) -> None:
+    """Atomically replace config.json while keeping its owner-only permissions."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=".config.json.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as temp_file:
+            json.dump(data, temp_file, ensure_ascii=False, indent=2)
+            temp_file.write("\n")
+            temp_file.flush()
+            os.fsync(temp_file.fileno())
+        os.chmod(temp_name, 0o600)
+        os.replace(temp_name, path)
+    except BaseException:
+        Path(temp_name).unlink(missing_ok=True)
+        raise
+
+
+def run_systemctl(action: str) -> None:
+    """Start or stop the user-level router service, reporting failures."""
+    result = subprocess.run(
+        ["systemctl", "--user", action, SERVICE_NAME],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        message = (result.stderr or result.stdout).strip()
+        print(f"warning: systemctl --user {action} {SERVICE_NAME} failed: {message}", file=sys.stderr)
+
+
+def wait_for_router(gateway_url: str, timeout: float = 5.0) -> bool:
+    """Wait briefly for the local router health endpoint after service start."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"{gateway_url}/health", timeout=1) as response:
+                if response.status == 200:
+                    return True
+        except (urllib.error.URLError, OSError, ValueError):
+            time.sleep(0.2)
+    return False
+
+
+def build_gateway_fields(router_config: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Build Antigravity's gateway and models blocks from the router catalog."""
+    listen = router_config.get("listen", {})
+    host = str(listen.get("host", "127.0.0.1"))
+    port = int(listen.get("port", 18765))
+    gateway = {
+        "enabled": True,
+        "url": f"http://{host}:{port}",
+        "wireProtocol": "openai",
+    }
+
+    models: list[dict[str, Any]] = []
+    passthrough_keys = (
+        "modelId",
+        "displayName",
+        "provider",
+        "maxTokens",
+        "maxOutputTokens",
+        "supportsImages",
+        "supportsThinking",
+    )
+    for entry in router_config.get("models", []):
+        if not isinstance(entry, dict) or not entry.get("modelId"):
+            continue
+        models.append({key: entry[key] for key in passthrough_keys if key in entry})
+    if not models:
+        raise ValueError(f"{ROUTER_CONFIG} has no models")
+
+    default_model_id = router_config.get("defaultModelId") or models[0]["modelId"]
+    if not any(model["modelId"] == default_model_id for model in models):
+        raise ValueError(f"defaultModelId {default_model_id!r} is not in {ROUTER_CONFIG} models")
+
+    return gateway, {"defaultModelId": default_model_id, "list": models}
+
+
+def switch_to_gateway(config: dict[str, Any], router_config: dict[str, Any]) -> None:
+    """Point Antigravity at the local router and start the router service."""
+    gateway, models = build_gateway_fields(router_config)
+    config["gateway"] = gateway
+    config["models"] = models
+    run_systemctl("start")
+    if wait_for_router(gateway["url"]):
+        print("local router: reachable")
+    else:
+        print(f"warning: local router at {gateway['url']} is not reachable yet; check systemctl --user status {SERVICE_NAME}")
+    print(f"Switched to gateway mode: {gateway['url']} ({len(models['list'])} models)")
+    print("Restart Antigravity IDE to apply the new model catalog; agy CLI reads it on next launch.")
+
+
+def switch_to_google(config: dict[str, Any]) -> None:
+    """Remove gateway/model overrides so Antigravity falls back to Google sign-in."""
+    removed = False
+    for key in ("gateway", "models"):
+        if key in config:
+            del config[key]
+            removed = True
+    if removed:
+        run_systemctl("stop")
+        print("Switched to Google account mode: gateway and models keys removed")
+    else:
+        print("Already in Google account mode: gateway and models keys are absent")
+    print("Restart Antigravity IDE, then sign in with your Google account if needed; agy CLI reads it on next launch.")
+
+
+def print_status() -> int:
+    """Print the active mode and local router health."""
+    if not ANTIGRAVITY_CONFIG.is_file():
+        print(f"Antigravity config not found: {ANTIGRAVITY_CONFIG}")
+        return 1
+    config = load_json(ANTIGRAVITY_CONFIG)
+    gateway = config.get("gateway")
+    models = config.get("models") if isinstance(config.get("models"), dict) else {}
+    model_list = models.get("list", []) if isinstance(models, dict) else []
+
+    if isinstance(gateway, dict) and gateway.get("url"):
+        url = str(gateway["url"])
+        try:
+            router_config = load_json(ROUTER_CONFIG)
+            listen = router_config.get("listen", {})
+            local_url = f"http://{listen.get('host', '127.0.0.1')}:{int(listen.get('port', 18765))}"
+        except (OSError, ValueError, json.JSONDecodeError):
+            local_url = ""
+        label = "gateway (local router)" if url == local_url else "gateway (external)"
+        print(f"mode: {label}")
+        print(f"gateway: {url} wireProtocol={gateway.get('wireProtocol', 'genai')}")
+        print(f"default model: {models.get('defaultModelId', '(unset)')}")
+        print(f"models: {', '.join(str(m.get('modelId')) for m in model_list if isinstance(m, dict)) or '(none)'}")
+
+        if local_url:
+            if wait_for_router(local_url, timeout=1.5):
+                print("local router: reachable")
+            else:
+                print(f"local router: unreachable ({local_url}/health)")
+        return 0
+
+    print("mode: google account")
+    print("gateway: (not configured)")
+    print("models: built-in Google account catalog (managed by Antigravity)")
+    return 0
+
+
+def usage() -> str:
+    return "usage: antigravity-mode <gateway|google|status>"
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[1] not in {"gateway", "google", "status"}:
+        print(usage(), file=sys.stderr)
+        return 2
+    action = argv[1]
+    if action == "status":
+        return print_status()
+
+    if not ANTIGRAVITY_CONFIG.is_file():
+        print(f"Antigravity config not found: {ANTIGRAVITY_CONFIG}", file=sys.stderr)
+        return 1
+    config = load_json(ANTIGRAVITY_CONFIG)
+    if action == "gateway":
+        try:
+            router_config = load_json(ROUTER_CONFIG)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"cannot read router config {ROUTER_CONFIG}: {exc}", file=sys.stderr)
+            return 1
+        backup_path = backup_config(ANTIGRAVITY_CONFIG)
+        switch_to_gateway(config, router_config)
+    else:
+        backup_path = backup_config(ANTIGRAVITY_CONFIG)
+        switch_to_google(config)
+
+    write_config(ANTIGRAVITY_CONFIG, config)
+    print(f"backup: {backup_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

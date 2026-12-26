@@ -9,7 +9,6 @@
     "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
   },
   "includeCoAuthoredBy": false,
-  "autoCompactWindow": 600000,
   "permissions": {
     "ask": [
       "Edit(~/.claude/settings.json)"
@@ -18,11 +17,11 @@
   "hooks": {
     "Notification": [
       {
-        "matcher": "",
+        "matcher": "permission_prompt",
         "hooks": [
           {
             "type": "command",
-            "command": "bash __HOME__/.claude/scripts/play-random-sound.sh notification",
+            "command": "bash __HOME__/.agents/scripts/play-random-sound.sh notification",
             "async": true
           }
         ]
@@ -34,7 +33,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash __HOME__/.claude/scripts/play-random-sound.sh stop",
+            "command": "__HOME__/.agents/scripts/agent-stop-hook.sh claude",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "__HOME__/.agents/scripts/agent-prompt-hook.sh claude",
             "async": true
           }
         ]
@@ -81,5 +91,6 @@
       "effortLevel": "high"
     }
   },
+  "autoCompactWindow": 800000,
   "skipDangerousModePermissionPrompt": true
 }

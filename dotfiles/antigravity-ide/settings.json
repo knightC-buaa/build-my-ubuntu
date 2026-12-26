@@ -1,0 +1,137 @@
+// Linux: ~/.config/Antigravity IDE/User/settings.json
+// 自 ~/.config/Code/User/settings.json 迁移并适配（移除 Claude Code / Continue / GitHub Copilot 专属项）
+// 迁移记录: ~/software/config-anti-gravity/README.md
+{
+  // 自动更新：启动后检查更新并定期后台检查（default 为 VS Code 默认自动检查档）
+  "update.mode": "default",
+  "update.showReleaseNotes": false,
+  // 中英混排对齐：等距更纱黑体 Sarasa Mono SC（严格 2:1）
+  "editor.fontFamily": "'Sarasa Mono SC', 'Noto Sans Mono CJK SC', monospace",
+  "editor.fontLigatures": "'zero' on, 'calt' off",
+  "editor.fontSize": 18,
+  "editor.wordWrap": "on",
+  "terminal.integrated.defaultProfile.linux": "bash",
+  "terminal.integrated.fontSize": 16,
+  "files.autoSave": "onWindowChange",
+  "editor.defaultFormatter": null,
+  // ========== 按语言指定格式化器 ==========
+  "[python]": {
+    "editor.defaultFormatter": "eeyore.yapf",
+    "editor.formatOnSave": true
+  },
+  "black-formatter.args": [
+    "--line-length=120"
+  ],
+  "[cpp]": {
+    "editor.defaultFormatter": "xaver.clang-format",
+    "editor.formatOnSave": true
+  },
+  "[c]": {
+    "editor.defaultFormatter": "xaver.clang-format",
+    "editor.formatOnSave": true
+  },
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "modifications",
+  "C_Cpp.clang_format_fallbackStyle": "{BasedOnStyle: LLVM, UseTab: Never, IndentWidth: 4, IndentCaseLabels: True, ColumnLimit: 120, AccessModifierOffset: -4, TabWidth: 4, NamespaceIndentation: All, PointerAlignment: Left, ReferenceAlignment: Left, MaxEmptyLinesToKeep: 4, ReflowComments: false, AllowShortIfStatementsOnASingleLine: Never, AllowShortFunctionsOnASingleLine: None, AllowShortCaseLabelsOnASingleLine: false, AllowShortBlocksOnASingleLine: Never, BreakBeforeBraces: Custom, BraceWrapping: {BeforeElse: false, BeforeWhile: false, BeforeLambdaBody: true, BeforeCatch: false, AfterNamespace: true, AfterClass: true, AfterEnum: true, AfterStruct: true, AfterFunction: true, AfterUnion: true, AfterCaseLabel: false, AfterExternBlock: true, SplitEmptyFunction: true, SplitEmptyRecord: true, SplitEmptyNamespace: true}, BreakConstructorInitializersBeforeComma: true, AlignTrailingComments: {Kind: Always, OverEmptyLines: 1}, AlignArrayOfStructures: Right, AlignConsecutiveMacros: {Enabled: true, AcrossEmptyLines: true, AcrossComments: true}, SpacesBeforeTrailingComments: 2, SortIncludes: Never, IncludeBlocks: Regroup, AlwaysBreakTemplateDeclarations: Yes}",
+  "better-comments.tags": [
+    {
+      "tag": "!",
+      "color": "#FF2D00",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "?",
+      "color": "#3498DB",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "//",
+      "color": "#474747",
+      "strikethrough": true,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "todo",
+      "color": "#FF8C00",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "fixme",
+      "color": "#FF2D00",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    },
+    {
+      "tag": "*",
+      "color": "#98C379",
+      "strikethrough": false,
+      "underline": false,
+      "backgroundColor": "transparent",
+      "bold": false,
+      "italic": false
+    }
+  ],
+  "doxdocgen.generic.authorEmail": "chenche@zwcad.com",
+  "doxdocgen.generic.authorName": "chenche",
+  "doxdocgen.file.fileTemplate": "@file      {name}",
+  "doxdocgen.generic.authorTag": "@author    {author} ({email})",
+  "doxdocgen.generic.briefTemplate": "@brief     {text}",
+  "doxdocgen.generic.dateTemplate": "@date      {date}",
+  "doxdocgen.generic.paramTemplate": "@param[in] {param} ",
+  "workbench.colorTheme": "Dark+",
+  "workbench.editor.wrapTabs": true,
+  "python.analysis.autoImportCompletions": true,
+  "python.analysis.completeFunctionParens": true,
+  "terminal.integrated.enableMultiLinePasteWarning": "never",
+  "security.workspace.trust.untrustedFiles": "open",
+  "remote.SSH.remotePlatform": {
+    "centos-7": "linux",
+    "alma-10": "linux"
+  },
+  "clang-format.executable": "/usr/bin/clang-format",
+  "git.confirmSync": false,
+  "git.blame.editorDecoration.enabled": true,
+  "notebook.lineNumbers": "on",
+  "python.defaultInterpreterPath": "/usr/bin/python3",
+  "remote.SSH.localServerDownload": "off",
+  "explorer.confirmDelete": false,
+  "explorer.confirmDragAndDrop": false,
+  "[javascript]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features"
+  },
+  "terminal.integrated.initialHint": false,
+  "workbench.secondarySideBar.defaultVisibility": "visible",
+  "redhat.telemetry.enabled": false,
+  "chat.editor.fontSize": 17,
+  "chat.fontSize": 17,
+  "debug.console.fontSize": 16,
+  "scm.inputFontSize": 15,
+  "markdown.preview.fontSize": 17,
+  "window.newWindowDimensions": "maximized",
+  "window.customMenuBarAltFocus": false,
+  "window.enableMenuBarMnemonics": false,
+  "workbench.editorAssociations": {
+    "*.copilotmd": "vscode.markdown.preview.editor",
+    "{hexdiff}:/**/*": "hexEditor.hexedit",
+    "{hexdiff}:/**/*.*": "hexEditor.hexedit",
+    "*.md": "vscode.markdown.preview.editor"
+  }
+}

@@ -14,13 +14,21 @@
 | file | ~/.config/Code/User/settings.json | vscode/settings.json | VSCode 用户设置 |
 | file | ~/.config/Code/User/keybindings.json | vscode/keybindings.json | VSCode 快捷键 |
 | tree | ~/.config/Code/User/snippets | vscode/snippets | cpp.json / go.json |
+| file | ~/.config/Antigravity IDE/User/settings.json | antigravity-ide/settings.json | Antigravity IDE 用户设置 |
+| file | ~/.config/Antigravity IDE/User/keybindings.json | antigravity-ide/keybindings.json | Antigravity IDE 快捷键 |
+| tree | ~/.gemini/config/plugins/migrated-settings | antigravity-plugin/migrated-settings | Antigravity 迁移插件：规则 include 与 hooks |
 | file | ~/code/.clang-format | code/.clang-format | C/C++ 格式化样式 |
 | file | ~/.config/autostart/autostart-dev-apps.desktop | autostart/autostart-dev-apps.desktop | 开机自启条目 |
 | file | ~/.claude/settings.json | claude/settings.json | Claude Code 设置 |
-| file | ~/.claude/CLAUDE.md | claude/CLAUDE.md | 全局指令 |
+| file | ~/.claude/CLAUDE.md | claude/CLAUDE.md | 全局指令薄入口，引用 ~/.agents/AGENTS.md |
+| file | ~/.agents/AGENTS.md | agents/AGENTS.md | 全局协作规则 SSOT；Claude 与 Antigravity 共用正文 |
+| file | ~/.agents/scripts/play-random-sound.sh | agents/scripts/play-random-sound.sh | 提示音脚本 |
+| file | ~/.agents/scripts/cache-ttl-reminder.py | agents/scripts/cache-ttl-reminder.py | 缓存 TTL 倒计时提醒脚本 |
+| file | ~/.agents/scripts/agent-stop-hook.sh | agents/scripts/agent-stop-hook.sh | Stop hook 共享入口（提示音与倒计时 start） |
+| file | ~/.agents/scripts/agent-prompt-hook.sh | agents/scripts/agent-prompt-hook.sh | 提示词提交/PreInvocation 共享入口（倒计时 cancel） |
 | file | ~/.claude/scripts/deepseek-key | claude/scripts/deepseek-key | DeepSeek 密钥 helper；明文文件优先 |
 | file | ~/.claude/scripts/set-deepseek-key | claude/scripts/set-deepseek-key | 写入 DeepSeek 明文密钥 |
-| file | ~/.claude/scripts/play-random-sound.sh | claude/scripts/play-random-sound.sh | 提示音脚本 |
+| file | ~/.claude/scripts/gemini-key | claude/scripts/gemini-key | Gemini 密钥 helper(读 GNOME 钥匙环) |
 | file | ~/.claude/scripts/update-claude-code.sh | claude/scripts/update-claude-code.sh | 自动更新脚本 |
 | file | ~/.claude/scripts/glm-key | claude/scripts/glm-key | GLM 密钥 helper(读 GNOME 钥匙环) |
 | file | ~/.claude/scripts/mimo-key | claude/scripts/mimo-key | MiMo 密钥 helper(读 GNOME 钥匙环) |
@@ -38,8 +46,15 @@
 | file | ~/.local/bin/claude-glm-vscode | user-local/bin/claude-glm-vscode | VSCode wrapper，新会话默认 GLM |
 | file | ~/.local/bin/claude-mimo-vscode | user-local/bin/claude-mimo-vscode | VSCode wrapper，新会话默认 MiMo |
 | file | ~/.local/bin/claude-ds-vscode | user-local/bin/claude-ds-vscode | VSCode wrapper，新会话默认 DeepSeek |
+| file | ~/.local/bin/antigravity-ide | user-local/bin/antigravity-ide | Antigravity IDE 启动包装（代理与本地网关 Token） |
+| file | ~/.local/bin/agy | user-local/bin/agy | agy CLI 启动包装 |
+| file | ~/.local/bin/antigravity-mode | user-local/bin/antigravity-mode | Antigravity 模型模式切换 |
+| file | ~/.local/bin/antigravity-router | user-local/bin/antigravity-router | 本地统一网关启动包装 |
+| file | ~/.config/antigravity-router/config.json | antigravity-router/config.json | 本地统一网关配置 |
+| file | ~/.local/share/antigravity-router/router.py | antigravity-router/router.py | 本地统一网关实现 |
 
-> **已知缺口**：`~/.claude/deepseek.key`（明文密钥）故意不入库，也不在本表；
-> provider profile 里的 `apiKeyHelper` 写的是绝对路径（`/home/archer/...`），换用户名需改；
+> **已知缺口**：`~/.claude/deepseek.key`（明文密钥）与 `~/.local/share/antigravity-router/token`（本地网关 Token）故意不入库，也不在本表；
+> `~/.gemini/config/config.json` 由 Antigravity IDE 与 `antigravity-mode` 动态维护，不纳入本表。
+> `antigravity-router/config.json`、`user-local/bin/antigravity-*`、`antigravity-plugin/migrated-settings/` 等含绝对 home 路径的文件已列入 `TEMPLATE_PATHS`，入库为 `__HOME__` 占位。
 > 新机器由 `setup.sh install` 交互写入。`update-claude-code.sh` 依赖的
 > `/etc/sudoers.d/claude-code-update` 是 root 文件，由 `setup.sh install` 创建。

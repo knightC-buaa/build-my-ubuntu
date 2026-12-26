@@ -1,0 +1,31 @@
+#!/bin/sh
+# agy 启动包装：把 GNOME 系统代理转成 Go 认的代理环境变量，
+# 并在配置指向本地统一网关时注入本地网关 Token。
+
+mode=$(gsettings get org.gnome.system.proxy mode 2>/dev/null | tr -d "'")
+host=$(gsettings get org.gnome.system.proxy.http host 2>/dev/null | tr -d "'")
+port=$(gsettings get org.gnome.system.proxy.http port 2>/dev/null)
+
+if [ "$mode" = "manual" ] && [ -n "$host" ] && [ -n "$port" ] && [ "$port" != "0" ]; then
+    export HTTP_PROXY="http://$host:$port"
+    export HTTPS_PROXY="$HTTP_PROXY"
+    export NO_PROXY="localhost,127.0.0.1,::1"
+fi
+
+# 当 Antigravity 配置指向本地统一网关时，注入本地网关 Token。
+# Google 账号模式（无 gateway 配置）或外部网关不注入，避免干扰 OAuth。
+if [ -z "${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
+    gateway_url=$(/usr/bin/python3 -c 'import json, os; data = json.load(open(os.path.expanduser("~/.gemini/config/config.json"))); gateway = data.get("gateway"); print(gateway.get("url", "") if isinstance(gateway, dict) else "")' 2>/dev/null)
+    case "$gateway_url" in
+        http://127.0.0.1:*|http://localhost:*)
+            token_file="$HOME/.local/share/antigravity-router/token"
+            if [ -r "$token_file" ]; then
+                AGY_LLM_GATEWAY_API_KEY=$(tr -d '\n' < "$token_file")
+                export AGY_LLM_GATEWAY_API_KEY
+            fi
+            ;;
+    esac
+    unset gateway_url token_file
+fi
+
+exec __HOME__/.gemini/bin/agy "$@"

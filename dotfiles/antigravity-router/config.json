@@ -1,0 +1,88 @@
+{
+  "listen": {
+    "host": "127.0.0.1",
+    "port": 18765
+  },
+  "token_file": "__HOME__/.local/share/antigravity-router/token",
+  "defaultModelId": "deepseek-flash",
+  "providers": {
+    "deepseek": {
+      "base_url": "https://api.deepseek.com/v1",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "key_helper": "__HOME__/.claude/scripts/deepseek-key"
+    },
+    "gemini": {
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "api_key_env": "GEMINI_API_KEY",
+      "key_helper": "__HOME__/.claude/scripts/gemini-key"
+    }
+  },
+  "models": [
+    {
+      "modelId": "deepseek-flash",
+      "displayName": "DeepSeek V4.1 Flash",
+      "upstream": "deepseek",
+      "upstreamModel": "deepseek-flash",
+      "provider": "openai",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 393216,
+      "supportsImages": true,
+      "supportsThinking": true
+    },
+    {
+      "modelId": "gemini-3.8-flash",
+      "displayName": "Gemini 3.8 Flash (API)",
+      "upstream": "gemini",
+      "upstreamModel": "gemini-3.8-flash",
+      "provider": "openai",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 65535,
+      "supportsImages": true,
+      "supportsThinking": true
+    },
+    {
+      "modelId": "gemini-4-carbon",
+      "displayName": "Gemini 4 Carbon (API)",
+      "upstream": "gemini",
+      "upstreamModel": "gemini-4-carbon",
+      "provider": "openai",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 65535,
+      "supportsImages": true,
+      "supportsThinking": true
+    },
+    {
+      "modelId": "gemini-4-neon",
+      "displayName": "Gemini 4 Neon (API)",
+      "upstream": "gemini",
+      "upstreamModel": "gemini-4-neon",
+      "provider": "openai",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 65535,
+      "supportsImages": true,
+      "supportsThinking": true
+    },
+    {
+      "modelId": "gemini-helium",
+      "displayName": "Gemini Helium (API)",
+      "upstream": "gemini",
+      "upstreamModel": "gemini-helium",
+      "provider": "openai",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 65535,
+      "supportsImages": true,
+      "supportsThinking": true
+    },
+    {
+      "modelId": "gemini-4-hydrogen",
+      "displayName": "Gemini 4 Hydrogen (API)",
+      "upstream": "gemini",
+      "upstreamModel": "gemini-4-hydrogen",
+      "provider": "openai",
+      "maxTokens": 1048576,
+      "maxOutputTokens": 65535,
+      "supportsImages": true,
+      "supportsThinking": true
+    }
+  ]
+}

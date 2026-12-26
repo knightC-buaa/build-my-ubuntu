@@ -4,7 +4,7 @@
 {
   "claudeCode.preferredLocation": "panel",
   // 扩展按钮启动的会话统一经此 wrapper 走 GLM；换 MiMo/DeepSeek 改这里对应的 claude-*-vscode 路径。
-  "claudeCode.claudeProcessWrapper": "__HOME__/.local/bin/claude-glm-vscode",
+  "claudeCode.claudeProcessWrapper": "__HOME__/.local/bin/claude-ds-vscode",
 
   // vscode升级交给 apt 的 unattended-upgrades（每日自动升，见 ~/build-my-ubuntu/02-install-software.md §四）
   // manual = 不在启动时/后台自动检查；要更新就从「帮助 → 检查更新」手动查
@@ -174,5 +174,8 @@
   },
   "explorer.confirmDragAndDrop": false,
   "claudeCode.newLook": true,
+  // 输入框里从第一条回复起常驻显示上下文用量圆环（默认 >50% 才显示）
+  "claudeCode.contextUsageThreshold": 0,
+  "continue.showInlineTip": false,
 // <<< vscode-ai-mode <<<
 }

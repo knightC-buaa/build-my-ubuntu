@@ -1,0 +1,20 @@
+{
+  "stop-sound-and-cache-reminder": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "__HOME__/.agents/scripts/agent-stop-hook.sh antigravity --json",
+        "timeout": 15
+      }
+    ]
+  },
+  "cache-ttl-reminder-cancel": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "__HOME__/.agents/scripts/agent-prompt-hook.sh antigravity --json",
+        "timeout": 10
+      }
+    ]
+  }
+}

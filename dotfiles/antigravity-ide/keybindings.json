@@ -1,0 +1,31 @@
+// Antigravity IDE 快捷键覆盖。自 ~/.config/Code/User/keybindings.json 迁移。
+// 迁移记录: ~/software/config-anti-gravity/README.md
+// 目标:集成终端里的 Ctrl+C / Ctrl+V / Ctrl+Z 与 GUI、与 Ptyxis 保持同一套语义。
+[
+    {
+        "key": "shift+enter",
+        "command": "workbench.action.terminal.sendSequence",
+        "args": {
+            "text": "\u001b\r"
+        },
+        "when": "terminalFocus"
+    },
+    // Ctrl+C = 复制(仅当有选中)。没选中时不匹配 → 按键交给 shell → SIGINT。
+    {
+        "key": "ctrl+c",
+        "command": "workbench.action.terminal.copySelection",
+        "when": "terminalFocus && terminalTextSelected || terminalTextSelectedInFocused"
+    },
+    // Ctrl+V = 粘贴。
+    {
+        "key": "ctrl+v",
+        "command": "workbench.action.terminal.paste",
+        "when": "terminalFocus"
+    },
+    // C/C++ 里 Ctrl+F12 = 跳转到声明(头文件中的原型);默认无键。
+    {
+        "key": "ctrl+f12",
+        "command": "editor.action.revealDeclaration",
+        "when": "editorTextFocus && editorHasDeclarationProvider && (editorLangId == cpp || editorLangId == c)"
+    }
+]
