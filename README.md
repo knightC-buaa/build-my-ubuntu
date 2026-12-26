@@ -26,7 +26,7 @@ cd build-my-ubuntu
 
 ## 仓库包含什么
 
-- **搭建记录**：`00`–`11` 号文档按主题记录安装、配置与踩坑，[99-TODO.md](99-TODO.md) 汇总待办与环境须知。
+- **搭建记录**：`00`–`12` 号文档按主题记录安装、配置与踩坑，[99-TODO.md](99-TODO.md) 汇总待办与环境须知。
 - **配置同步**：`dotfiles/` 保存本机实际配置，[automation/sync-dotfiles.py](automation/sync-dotfiles.py) 每周日自动同步到 gitee 与 GitHub 双端，也可 `--apply` 反向应用到本机或者其他linux机器(尚未实测)。
 - **一键复原**：[automation/setup.sh](automation/setup.sh) 的 `install` 在新机器上完成依赖、软件、dotfiles 与后置配置。
 
@@ -44,6 +44,7 @@ cd build-my-ubuntu
 | [05-vscode-settings.md](05-vscode-settings.md) | VS Code:迁移 + 后续全部配置**记录** | **`~/.config/Code`、`~/.continue`、`use-*` 补全切换:来源、逐项适配、快捷键、AI 补全开关** |
 | [09-remote-access.md](09-remote-access.md) | 远程接入配置记录 | **Tailscale + tmux 只读围观:选型、安装、只读机制、回滚** |
 | [11-voice-input.md](11-voice-input.md) | 当前输入法:rime ⇄ 微信拼音 | **`input-switch` 一键切换、万象语法模型、跟 main 记录、vtype-linux 安装注意、个性化配置** |
+| [12-other-agent.md](12-other-agent.md) | 其他 AI Agent 配置原则 | **Antigravity 安装与配置原则、SSOT 引用索引**（细节以 `config-anti-gravity/README.md` 与源码为准） |
 | [dotfiles/MAPPING.md](dotfiles/MAPPING.md) | dotfiles 路径与本机真实映射 | 机器路径 ↔ 仓库路径的 SSOT |
 
 > 原则:每个事实只在一处维护,其他文档**引用**而不复制(见 `~/.claude/CLAUDE.md` 的 SSOT 规则)。
