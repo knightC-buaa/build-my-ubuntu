@@ -10,6 +10,7 @@
 | --- | --- |
 | 安装、迁移、扩展、自动更新、验证与回滚 | `~/software/config-anti-gravity/README.md` |
 | 双模式模型网关（本地统一网关 / Google 账号） | `~/code/chore-docs/config-anti-gravity-api.md` |
+| 远程控制（Remote Control）限制与本地网关替代方案 | `~/software/config-anti-gravity/remote-control.md` |
 | 全局协作规则正文 | `~/.agents/AGENTS.md` |
 | 共享脚本与 hooks 入口 | `~/.agents/scripts/` |
 | Antigravity 插件（规则 include 与 hooks 绑定） | `~/.gemini/config/plugins/migrated-settings/` |
