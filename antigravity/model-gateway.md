@@ -28,6 +28,7 @@
 - Antigravity 的 `gateway.wireProtocol` 固定为 `openai`，因为 DeepSeek 与 Gemini API 都提供 OpenAI Chat Completions 兼容接口：
   - `deepseek-*` 请求转发到 `https://api.deepseek.com/v1/chat/completions`。
   - `gemini-*` 请求转发到 `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`。
+- 路由器配置与 `antigravity-mode` 生成 `models.list` 时会为每个模型写入 `"modelType": "MODEL_TYPE_CHAT"`。缺失该字段时，Antigravity 的 AI 幽灵文本 / Supercomplete 请求会报 `unexpected model type: MODEL_TYPE_UNSPECIFIED`；补齐后内联补全请求才能正常识别模型类型。
 - 网关对非流式请求移除 `stream_options`，修复 Antigravity 辅助请求调用 DeepSeek 时的 HTTP 400 问题。
 - 远端模型缺少 Key 时返回明确的 HTTP 503，不影响其他模型；Key 补齐后无需重启网关即可生效。
 - 模型目录设计上以 `/home/archer/.config/antigravity-router/config.json` 为唯一来源（SSOT）；`antigravity-mode gateway` 根据它生成 Antigravity 的 `models.list`。当前 Antigravity 配置的 `models.list` 已被手动精简为 4 个模型，与路由器配置中的 6 个模型不一致（见第 2 节）；再次执行 `antigravity-mode gateway` 会按路由器配置重新生成列表。

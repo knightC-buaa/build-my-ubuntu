@@ -248,13 +248,14 @@ clang-format 从**被格式化文件所在目录逐级向上**查找,最近的�
 只是 **Copilot 免费额度有限**。最终落到的状态:**两个来源并存,终端命令一键切换**。
 
 ```bash
-use-copilot    # Copilot 补全开、Continue 关      —— 吃免费额度,快(370–900 ms)
+use-copilot    # Copilot 补全开、Continue 关 —— 吃免费额度,快(370–900 ms)
 use-continue   # Continue(DeepSeek FIM)开、Copilot 关 —— 不计次,慢(约 1 s)
-use-basic      # 两个都关,只剩 IntelliSense 语法提示 —— 刷题
-vscode-ai-mode status   # 只看当前状态,不改
+use-basic      # VS Code 两个 AI 补全和 Antigravity 幽灵文本都关 —— 刷题
+use-agy        # Antigravity 幽灵补全开（不动 VS Code）
+vscode-ai-mode status / antigravity-ai-mode status   # 只看当前状态,不改
 ```
 
-别名在 `~/.archer.bashrc`;实现是 `~/.local/bin/vscode-ai-mode`(见 §5)。
+别名在 `~/.archer.bashrc`;VS Code 侧实现是 `~/.local/bin/vscode-ai-mode`(见 §5),Antigravity 侧是 `~/.local/bin/antigravity-ai-mode`(写 `~/.config/Antigravity IDE/User/settings.json` 的 `editor.inlineSuggest.enabled` 标记块;参数与 `vscode-ai-mode` 对称：`antigravity-ai-mode agy` / `antigravity-ai-mode basic` / `antigravity-ai-mode status`)。`use-copilot`、`use-continue`、`use-agy` 只操作各自的编辑器，互不干扰；`use-basic` 同时关闭两边的 AI 补全。Antigravity 幽灵文本另需模型配置包含 `"modelType": "MODEL_TYPE_CHAT"`，否则会报 `unexpected model type: MODEL_TYPE_UNSPECIFIED`（详见 [antigravity/model-gateway.md](antigravity/model-gateway.md)）。
 
 ### 2. 事实核实(全部从本机文件读出,不是文档抄的)
 
