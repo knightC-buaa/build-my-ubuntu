@@ -21,10 +21,10 @@ alias claude-auto='claude --dangerously-skip-permissions'
 # alias claude-mimo='claude-mimo --model opus'
 
 alias topmem='echo "ps -eo pid,%mem,comm --sort=-%mem | head" && echo && ps -eo pid,%mem,comm --sort=-%mem | head'
-alias code-bashrc='code __HOME__/.archer.bashrc'
+alias code-bashrc='code /home/archer/.archer.bashrc'
 alias agy-ide='antigravity-ide'
 # 启动/查看电脑端 agy --hub（供手机 Termux agyhub 隧道访问）
-alias agy-hub='(tmux has-session -t agy-hub 2>/dev/null || tmux new-session -d -s agy-hub "__HOME__/.local/bin/agy --hub --hub-port 4400 --add-dir __HOME__/software/config-anti-gravity 2>&1 | tee /tmp/agy-hub-4400.log"); sleep 2; cat /tmp/agy-hub-4400.log'
+alias agy-hub='(tmux has-session -t agy-hub 2>/dev/null || tmux new-session -d -s agy-hub "/home/archer/.local/bin/agy --hub --hub-port 4400 --add-dir /home/archer/software/config-anti-gravity 2>&1 | tee /tmp/agy-hub-4400.log"); sleep 2; cat /tmp/agy-hub-4400.log'
 alias chrome='google-chrome'
 
 #region Conda 环境快捷别名
@@ -74,15 +74,17 @@ alias chrome='google-chrome'
   # 否则 0x1A 会被线路规程直接变成 SIGTSTP,readline 根本看不到它。
   # 命令执行前再把 SUSP 恢复,前台程序(vi / sleep / …)照旧能用 Ctrl+Z 挂起。
   # 两个钩子(刻意不用 `trap DEBUG`:它会和 PROMPT_COMMAND 里的每条命令交错触发):
-  #   PROMPT_COMMAND —— 显示提示符之前 → 关掉 SUSP(必须排在**最后一项**)
+  #   PROMPT_COMMAND —— 显示提示符之前 → 立即追加历史、关掉 SUSP(必须排在**最后一项**)
   #   PS0            —— 读完命令、执行之前展开 → 恢复 SUSP(VTE 集成也用它)
   # 注:Ctrl+Shift+Z 接不了班 —— 终端对 Ctrl+Z 与 Ctrl+Shift+Z 送同一个字节 0x1A。
   if [[ $- == *i* ]]; then
     # 保留 $? —— PS1 里的 OSC 133;D;$? 靠它向终端报告上一条命令的成败
     _archer_susp_off() { local _r=$?; stty susp undef 2>/dev/null; return $_r; }
+    # 每条命令完成后立即追加到历史文件（保留 $?，避免终端被重启/强杀时丢历史）
+    _archer_hist_append() { local _r=$?; history -a 2>/dev/null; return $_r; }
     _archer_susp_off
     bind '"\C-z": undo'
-    PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }_archer_susp_off"
+    PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }_archer_hist_append; _archer_susp_off"
     PS0='$(stty susp "^Z" 2>/dev/null || :)'"${PS0:-}"
   fi
 #endregion

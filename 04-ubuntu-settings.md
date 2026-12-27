@@ -214,21 +214,23 @@ if ((normal != NULL) && (m_modifiers & GDK_CONTROL_MASK)) {
 
 ```bash
 _archer_susp_off() { local _r=$?; stty susp undef 2>/dev/null; return $_r; }
+_archer_hist_append() { local _r=$?; history -a 2>/dev/null; return $_r; }
 _archer_susp_off
 bind '"\C-z": undo'
-PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }_archer_susp_off"
+PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND; }_archer_hist_append; _archer_susp_off"
 PS0='$(stty susp "^Z" 2>/dev/null || :)'"${PS0:-}"
 ```
 
 | 钩子 | 触发时机 | 动作 |
 |---|---|---|
-| `PROMPT_COMMAND` | 显示提示符**之前** | **关掉** `SUSP` → 提示符处 Ctrl+Z 归 readline |
+| `PROMPT_COMMAND` | 显示提示符**之前** | 立即追加历史（`history -a`）并**关掉** `SUSP` → 提示符处 Ctrl+Z 归 readline |
 | `PS0` | 读完命令、**执行之前**展开 | **恢复** `SUSP` → 前台程序照旧能挂起 |
 
-两个细节，都是踩过才知道的：
+三个细节，都是踩过才知道的：
 
-- **`_archer_susp_off` 必须排在 `PROMPT_COMMAND` 最后一项。** 它前面有 VTE 的 `__vte_prompt_command`；若排在前面，后面那条命令一跑就又把状态翻回去了。
-- **`local _r=$?; …; return $_r` 保留退出码。** `vte.shell.postexec` 靠它向终端报告上一条命令成败，实测 `true→0`、`false→1` 正确。
+- **`_archer_susp_off` 必须排在 `PROMPT_COMMAND` 最后一项。** 它前面有 VTE 的 `__vte_prompt_command` 和 `_archer_hist_append`；若排在前面，后面那条命令一跑就又把状态翻回去了。
+- **`local _r=$?; …; return $_r` 保留退出码。** `PROMPT_COMMAND` 里每多执行一条命令都会覆盖 `$?`；两个函数都先保存再还原，保证 `vte.shell.postexec` 与 `echo $?` 看到的仍是上一条命令的真实退出码（实测 `true→0`、`false→1`）。
+- **`_archer_hist_append` 解决终端被强杀/重启时历史丢失。** Antigravity/VS Code 中 `ms-python.debugpy` 激活后会给旧终端标“重新启动终端”提醒（新开终端仍会注入 `PYDEVD_DISABLE_FILE_VALIDATION`、`VSCODE_DEBUGPY_ADAPTER_ENDPOINTS`、`BUNDLED_DEBUGPY_PATH` 与 `PATH`，供终端 `debugpy` 调试用）；点重启会直接杀掉旧 bash，来不及正常退出落盘。现已同时在 Antigravity 与 VS Code 的 `settings.json` 设置共享键 `terminal.integrated.environmentChangesRelaunch: false` 关闭该提示，并用 `history -a` 让每条命令完成后立即追加到 `~/.bash_history`。
 
 > **为什么不用 `trap … DEBUG`？**（走过的弯路）DEBUG 钩子会在 `PROMPT_COMMAND` 的**每一条**命令前触发，和它交错打架 —— 表现为「撤销时灵时不灵」。而 `PS0` 正好是「读完命令、执行前」这一个时机，且 **VTE 自己的 shell 集成用的就是 `PS0`**（见 `/etc/profile.d/vte-2.91.sh`），同一套机制，不引入新风险。
 

@@ -112,6 +112,7 @@
     "editor.defaultFormatter": "vscode.typescript-language-features"
   },
   "terminal.integrated.initialHint": false,
+  "terminal.integrated.environmentChangesRelaunch": false,
   "workbench.secondarySideBar.defaultVisibility": "visible",
   "redhat.telemetry.enabled": false,
   "chat.editor.fontSize": 17,
@@ -127,5 +128,10 @@
     "{hexdiff}:/**/*": "hexEditor.hexedit",
     "{hexdiff}:/**/*.*": "hexEditor.hexedit",
     "*.md": "vscode.markdown.preview.editor"
-  }
+  },
+// >>> antigravity-ai-mode >>>
+  // 由 use-basic / use-agy 改写(脚本 ~/.local/bin/antigravity-ai-mode)。
+  // 手改这里的内容会在下次 use-* 时被覆盖;要改默认行为请改脚本。
+  "editor.inlineSuggest.enabled": true,
+// <<< antigravity-ai-mode <<<
 }
