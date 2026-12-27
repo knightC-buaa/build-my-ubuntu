@@ -27,5 +27,11 @@
         "key": "ctrl+f12",
         "command": "editor.action.revealDeclaration",
         "when": "editorTextFocus && editorHasDeclarationProvider && (editorLangId == cpp || editorLangId == c)"
+    },
+    // 补全列表打开时，Tab 接受当前选中项（与 VS Code 习惯一致，且优先于 Antigravity Supercomplete 的 Tab 绑定）。
+    {
+        "key": "tab",
+        "command": "acceptSelectedSuggestion",
+        "when": "editorTextFocus && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && !inDebugRepl"
     }
 ]
