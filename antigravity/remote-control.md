@@ -151,18 +151,27 @@ ss -ltn | grep 4400
 
 ### 4.7 常见问题：手机网页状态不更新或新会话不显示
 
-- **原因**：`agy --hub` 是独立进程，会在启动时从 `~/.gemini/antigravity/` 加载一次会话摘要快照，并与 IDE 自带的语言服务进程（`agy --hub --hub-port=<临时端口>`）各自维护内存状态。Hub 启动之后由 IDE 新增或更新的会话（例如 `config-anti-gravity` 的新消息、之后创建的 LeetCode 对话）不会推送到已运行的 Hub 进程，手机网页就会停留在启动时的快照。
-- **处理**：在电脑端重启 4400 端口的 Hub 进程即可重新加载全部会话摘要。注意 `tmux kill-session -t agy-hub` 可能不会杀掉 `agy` 子进程，需同时确认端口释放：
+- **现象**：在电脑端 IDE 使用 `config-anti-gravity`，同时在手机端 Hub 操作 LeetCode 对话；随后手机退出 LeetCode、电脑关闭 `config-anti-gravity`，手机再切回 `config-anti-gravity` 时仍只能看到较早的内容，退出/切换对话无效。
+- **原因**：Antigravity IDE 与其内置后端（如端口 `40405`），以及独立 `agy --hub`（端口 `4400`）是**多个独立的 `agy` 进程**；它们虽然通过 `--app_data_dir=antigravity` 共享同一套 `~/.gemini/antigravity/` SQLite 文件，但各自在内存中维护会话摘要与已加载对话的 trajectory 缓存，**没有跨进程缓存失效或实时通知**。
+  - 当手机端 Hub 曾打开过 `config-anti-gravity` 后，该 Hub 进程会把当时的 trajectory 缓存在内存中；电脑 IDE 后续对同一对话的写入（SQLite WAL）不会推送到 Hub 进程。
+  - 在 Hub 中退出当前对话、切换对话或刷新网页只会重新请求 Hub 内存里的缓存，**不会从磁盘重新加载**；因此必须重启 Hub 进程才能看到本地 IDE 最新更新的内容。
+  - 即使本地和远程操作的是**不同**对话（如本地改 `config-anti-gravity` + 远程操作 LeetCode），两个独立 `agy` 进程之间的缓存也不会同步；只有各自进程自己写入的数据会反映在自己的内存中。
+- **处理**：在电脑端重启 4400 端口的 Hub 进程，使其重新从 SQLite 加载最新会话数据：
 
 ```bash
-pkill -f '/home/archer/.gemini/bin/agy --app_data_dir=antigravity --hub --hub-port 4400' || true
 tmux kill-session -t agy-hub 2>/dev/null || true
+pid=$(ss -ltnp 2>/dev/null | grep ':4400 ' | sed -n 's/.*pid=\([0-9]\+\).*/\1/p' | head -1)
+[ -n "$pid" ] && kill "$pid"
 agy-hub
 tail -n 10 /tmp/agy-hub-4400.log   # 获取本次新的 #t=<token> 链接
 ```
 
 - 重启后 token 会变化；手机端 SSH 隧道（`agyhub`）仍然可用，只需在手机浏览器打开新链接（`http://127.0.0.1:4400/#t=<token>`）。
-- **并发提醒**：IDE 与 Hub 同时操作同一个对话仍存在写入竞争风险，尽量避免；只用手机查看/续接时，查看最新状态前先重启 Hub。
+- **规避建议**：
+  1. 手机端查看前若本地 IDE 刚更新过同一对话，先重启电脑端 Hub 再刷新。
+  2. 如只需要偶尔看最新内容/续接，可用手机 Termux 直接 SSH 到电脑执行 `agy agentview` 或 `agy --conversation <id>`：CLI 每次新启进程，启动时会从数据库读取最新状态，不会受长期运行 Hub 缓存影响（但同样避免同一对话在 IDE 与 CLI 同时写入）。
+  3. 若希望两端真正实时同步，应让桌面与手机浏览器都连接同一个 Hub 进程（例如都用 `http://127.0.0.1:4400`），不要一边用 IDE 内置对话面板、一边用独立 Hub 并行操作。
+- **并发提醒**：IDE 与 Hub 同时操作同一个对话仍存在写入竞争风险，尽量避免。
 
 可选优化：若不想每次手动建 `tmux`，可把上述启动命令加入桌面登录自启（如 `~/.config/autostart/` 或 systemd 用户服务）；但新 token 仍需从 `/tmp/agy-hub-4400.log` 读取。
 

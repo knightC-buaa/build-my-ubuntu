@@ -301,6 +301,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-28 | 关闭终端环境贡献重启提醒并实时落盘 bash 历史：Antigravity 与 VS Code `settings.json` 均新增共享键 `terminal.integrated.environmentChangesRelaunch: false`（去掉 `ms-python.debugpy` 激活后旧终端上的 `⚠` 与“重新启动终端”提示，GUI 调试与扩展保留）；`~/.archer.bashrc` 在 `PROMPT_COMMAND` 加入保留 `$?` 的 `_archer_hist_append`（`history -a`），`_archer_susp_off` 仍居末 | `~/.config/Antigravity IDE/User/settings.json`、`~/.config/Code/User/settings.json`、`~/.archer.bashrc`、`dotfiles/{antigravity-ide,vscode}/settings.json`、`dotfiles/user-home/.archer.bashrc`、[04-ubuntu-settings.md](../04-ubuntu-settings.md) | JSONC 解析与 `bash -n` 通过；pty 实测 `false` 后 `$?` 仍为 1、`kill -9` 后历史仍在；dotfiles 44 项一致 |
 | 2026-12-28 | 排查并修复手机端 Hub 网页会话状态卡旧/新会话不显示：重启 4400 端口 Hub（PID 124301 → 224688），启动时重新 reconcile 13 个会话；更新 `remote-control.md` 记录原因与重启步骤 | [remote-control.md](remote-control.md) 第 4.5/4.7 节 | 渲染检查页面已显示 `config-anti-gravity`（最新）与 LeetCode 对话；`agy conversations list` 列出 13 个会话 |
 | 2026-12-28 | 设置 Antigravity 自动压缩窗口为 58.8 万 tokens：在 `~/.local/bin/antigravity-ide` 与 `~/.local/bin/agy` 包装脚本中导出 `AGY_CLI_AUTO_COMPACT_OVERRIDE=588000`（保留调用方覆盖值） | `~/.local/bin/antigravity-ide`、`~/.local/bin/agy`、dotfiles 副本、本文件第 3.6/6.1 节 | `sh -n` 与包装环境导出测试通过；重启 IDE/Hub 后生效 |
+| 2026-12-28 | 进一步定位手机端 Hub 切回 `config-anti-gravity` 仍看旧内容：独立 Hub 进程在内存中缓存已加载对话 trajectory，不随外部 IDE 写入失效；关闭/切换对话与刷新网页无效，重启 Hub 后确认页面已显示最新对话内容 | [remote-control.md](remote-control.md) 第 4.7 节 | 重启 Hub（PID 243439）后渲染校验包含最新对话与 3cd2a07 等内容 |
 
 ## 8 迁移方案与决策记录（历史）
 
