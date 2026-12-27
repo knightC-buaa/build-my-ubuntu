@@ -184,7 +184,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 斜杠命令 / 提示词 | `~/.claude/commands/*.md` | 无独立斜杠命令目录，统一视作技能 | 迁移时转为 `skills/<name>/SKILL.md`，替换 `$ARGUMENTS`、`$1`、`{{args}}` |
 | 子代理 | `agents/*.md`（`Read`、`Bash`、`Edit` 等工具名） | `agents/*.md`（`read_file`、`run_command`、`edit_file` 等） | 工具授权需映射；省略 `tools` 仅得少量只读默认工具；丢弃 `model`、`color`；重名需加前缀 |
 | MCP 配置 | `mcpServers`，支持 SSE | `command`、`args`、`env`、`cwd`、`url`、`headers`、`disabled`、`variables`；不支持旧版 HTTP+SSE | 旧 SSE 用 `npx -y mcp-remote <url>` 走 stdio 桥接；插件内 `mcp_config.json` 不展开 OS 环境变量，敏感值用 `variables` 声明 `${X}` 占位符 |
-| Hooks / 权限 | `Stop`、`UserPromptSubmit` 等；`permissions` 基于 `Bash`、`Edit` 等工具名 | `Stop`、`PreInvocation` 等；权限体系不同 | hooks 同步执行且 stdout 需输出 `{}`；权限配置无法直接套用，需按工具重写或跳过 |
+| Hooks / 权限 | `Stop`、`UserPromptSubmit` 等；`permissions` 基于 `Bash`、`Edit` 等工具名 | `Stop`、`PreInvocation` 等；权限体系不同 | hooks 同步执行且 stdout 需输出 `{}`；权限配置无法直接套用，需按工具重写或跳过；Auto 模式权限与运行风格观察见第 3.8.4 节 |
 | Cursor 规则 | 不适用 | `.agents/rules/*.md` 支持 `trigger` | `.cursor/rules/*.mdc` 映射：`alwaysApply: true` -> `always_on`；非空 `globs` -> `glob`（逗号分隔，相对路径加 `**/` 前缀）；`description` -> `model_decision`；否则 `manual` |
 | 全局迁移工具 | — | 内置 `migrate-agent-settings` 技能 | 可将 Claude Code、Codex、Cursor、Gemini CLI 的 MCP、技能、命令、子代理、指令迁入 `~/.gemini/config/plugins/<name>/`；不迁移 Claude hooks、permissions 与旧插件目录；不改动原工具文件 |
 
@@ -195,6 +195,13 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 - [x] 2026-12-27：已将 Ceph Tutor 输出风格迁移为项目级技能 `ai-store/exercise/.agents/skills/ceph-tutor/SKILL.md`（frontmatter 调整为 `name: ceph-tutor` 与触发用 `description`，移除 `keep-coding-instructions`，保留未提交的两处内容修订并修正相对链接为 `../../../ceph-learner-model/README.md`）；删除 `exercise/.claude/output-styles/`，移除 `exercise/.claude/settings.json` 的 `outputStyle` 字段，并加软链 `exercise/.claude/skills -> ../.agents/skills` 供 Claude Code 复用同一技能。
 - [x] 2026-12-27：已同步更新 `exercise/notes/03-自适应学习理论.md`（第 5、157 行）与 `exercise/ceph-learner-model/README.md`（第 4 行）中对旧 `ceph-tutor.md` 的引用，全部指向新技能路径。
 - [x] 2026-12-27：已将跨工具全局规则、共享脚本与 Antigravity 配置纳入 `~/build-my-ubuntu/dotfiles/MAPPING.md`（见第 2.3 节与第 8.5 节）；`ai-store/exercise` 的项目级规则保持项目仓库内 SSOT，不进入个人 dotfiles。
+
+#### 3.8.4 Auto 模式权限与运行风格观察（2026-12-28）
+
+- **现象**：Antigravity 在 Auto 模式下修改工作区外文件（例如 `/home/archer/.local/bin/` 下的脚本）会弹出 `Allow write access to this path?` 请求授权；同类小任务在 Claude Code Auto 模式下常直接修改。两边使用同一模型（DeepSeek V4.1 Flash）时，Antigravity 通常更慢、更谨慎，执行结果质量大致相当甚至略稳。
+- **Antigravity 配置依据**：`~/.gemini/config/config.json` 中 `permissionPreset` 为 `AGENT_PERMISSION_PRESET_AUTO`、`autoExecutionPolicy` 为 `CASCADE_COMMANDS_AUTO_EXECUTION_AUTO`、`enableTerminalSandbox` 为 `true`，但 `nonWorkspaceFileAccessPolicy` 为 `AGENT_SETTING_POLICY_ASK`（工作区外路径一律询问）。当前 `agy` 仅通过 `--add-dir` 纳入打开的工作区，因此工作区外路径在 Auto 下仍会触发授权，属于确定性的路径策略，而非模型行为差异。
+- **Claude Code 侧对照**：Claude Code 的 Auto 模式偏向权限分类器结合上下文与信任边界判断（`~/.claude.json` 中可见 `autoModeClassifierBillingNoticeAcknowledgedAt` 等确认状态，以及备份配置中的 `autoMode.environment` / `autoMode.allow`），更倾向按用户指令直接放行，偶尔显得激进；Antigravity 更依赖预设策略、终端沙箱与逐步校验，因此打断和耗时更多，但更稳。
+- **取向与未改动项**：用户认可谨慎取向，保留 Antigravity 现有严格的工作区外策略，不做全局放宽。若个别目录需要减少打断，优先使用弹窗的单目录“always allow”或启动时 `--add-dir` 纳入工作区；本次仅记录观察，未修改任何配置。
 
 ## 4 已跳过项目及原因
 
@@ -289,6 +296,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-28 | 扩展市场合规审计：确认 `ms-vscode.cpptools` 等 8 个 Open VSX 不存在的微软专有扩展在 Antigravity 中触发许可限制；卸载全部 8 项并清理残留目录，安装 `vscode-clangd`、`vscode-lldb`、`basedpyright` 替代；同步映射并清理 `settings.json` 旧键，简化 `install-extensions.py` 为纯 Open VSX 安装器 | `~/.antigravity-ide/extensions/`、`~/software/config-anti-gravity/extensions.json`、`tools/install-extensions.py`、`tools/check-ide-settings.py`、`~/.config/Antigravity IDE/User/settings.json`、[12-other-agent.md](../12-other-agent.md) | 32 个 Open VSX 扩展与清单一致；`check-ide-settings.py` 通过；`install-extensions.py --dry-run` 通过 |
 | 2026-12-28 | 补齐 Antigravity 补全接受键位：在 `keybindings.json` 新增 `Tab` → `acceptSelectedSuggestion`（`editorTextFocus && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && !inDebugRepl`），保证补全弹窗打开时与 VS Code 一致，并优先于 Antigravity Supercomplete 的 Tab 绑定 | `~/.config/Antigravity IDE/User/keybindings.json`、dotfiles 提交 `d00e53e` | JSONC 解析通过，`sync-dotfiles.py` 同步推送完成 |
 | 2026-12-28 | 修复 AI 幽灵文本 `MODEL_TYPE_UNSPECIFIED`：为路由器配置、`antigravity-mode` 生成的 `models.list` 及当前 `~/.gemini/config/config.json` 模型补充 `"modelType": "MODEL_TYPE_CHAT"`；新增 `antigravity-ai-mode`（参数 `agy` / `basic` / `status`，控制 Antigravity `editor.inlineSuggest.enabled`），`use-agy` 只切换 Antigravity、`use-copilot` / `use-continue` 只切换 VS Code，`use-basic` 同时关闭两边 AI 补全 | `~/.config/antigravity-router/config.json`、`~/.local/bin/antigravity-mode`、`~/.local/bin/antigravity-ai-mode`、`~/.archer.bashrc`、`~/.gemini/config/config.json`、`dotfiles/MAPPING.md`、[05-vscode-settings.md](../05-vscode-settings.md) | `agy models` 配置读取通过；`antigravity-ai-mode agy/basic` 临时副本测试与 JSONC 解析通过 |
+| 2026-12-28 | 记录 Auto 模式权限与运行风格观察：Antigravity 因 `nonWorkspaceFileAccessPolicy` 为 `AGENT_SETTING_POLICY_ASK` 对工作区外文件询问授权，Claude Code auto 更激进；同模型下 Antigravity 较慢较谨慎、结果质量相当甚至略稳，保留现有严格策略 | 本文件第 3.8.2/3.8.4 节 | 仅文档记录，未修改任何配置 |
 
 ## 8 迁移方案与决策记录（历史）
 
