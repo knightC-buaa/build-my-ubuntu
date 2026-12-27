@@ -88,7 +88,7 @@
 | 源文件 | 目标文件 | 说明 |
 | --- | --- | --- |
 | `~/.config/Code/User/settings.json` | `~/.config/Antigravity IDE/User/settings.json` | 保留字体（`Sarasa Mono SC`、字号 18）、终端（`bash`、字号 16）、自动保存、按语言格式化（`eeyore.yapf`、`xaver.clang-format`、`C_Cpp.clang_format_fallbackStyle`）、`better-comments.tags`、`doxdocgen.*`、Git blame、Python/SSH/Telemetry、Linux Alt+Tab 菜单栏防抢焦点修复（`window.customMenuBarAltFocus`、`window.enableMenuBarMnemonics`）、`workbench.editorAssociations` 等习惯。 |
-| `~/.config/Code/User/keybindings.json` | `~/.config/Antigravity IDE/User/keybindings.json` | 原样迁移 4 条快捷键：终端 `Shift+Enter` 换行、有选中时 `Ctrl+C` 复制、`Ctrl+V` 粘贴、C/C++ 下 `Ctrl+F12` 跳转声明。 |
+| `~/.config/Code/User/keybindings.json` | `~/.config/Antigravity IDE/User/keybindings.json` | 迁移 VS Code 4 条快捷键：终端 `Shift+Enter` 换行、有选中时 `Ctrl+C` 复制、`Ctrl+V` 粘贴、C/C++ 下 `Ctrl+F12` 跳转声明；新增 1 条 Antigravity 侧补齐：补全列表打开时 `Tab` 接受当前选中项（`acceptSelectedSuggestion`），与 VS Code 习惯一致并优先于 Antigravity Supercomplete 的 Tab 绑定。 |
 
 会话框字号审计结论（2026-12-26 核查 Antigravity IDE `1.107.0`）：
 
@@ -216,7 +216,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 
 ### 5.1 校验方式与实测结果
 
-1. 校验 `~/.gemini/config/plugins/migrated-settings/plugin.json`、`hooks.json` 与 `extensions.json` 均为合法 JSON（已通过 `python3 -m json.tool` 与 `json.load` 检查）；校验 `~/.config/Antigravity IDE/User/settings.json`（50 项，`update.mode == "default"`）与 `keybindings.json`（4 条）JSONC 解析有效；校验 `~/.gemini/config/config.json`（权限 `0600`）的 `userSettings.autoCheckForUpdates == true` 且 `plugins`、`gateway` 保留完整。
+1. 校验 `~/.gemini/config/plugins/migrated-settings/plugin.json`、`hooks.json` 与 `extensions.json` 均为合法 JSON（已通过 `python3 -m json.tool` 与 `json.load` 检查）；校验 `~/.config/Antigravity IDE/User/settings.json`（50 项，`update.mode == "default"`）与 `keybindings.json`（5 条）JSONC 解析有效；校验 `~/.gemini/config/config.json`（权限 `0600`）的 `userSettings.autoCheckForUpdates == true` 且 `plugins`、`gateway` 保留完整。
 2. 共享 rules 入口核对：`~/.agents/AGENTS.md` 为唯一正文（`5341` 字节，低于 Antigravity 单规则 `24 KB` 限制）；`~/.claude/CLAUDE.md` 仅一行 `@../.agents/AGENTS.md`；`rules/claude.md` 仅含 frontmatter 与 include 行；`bash -n` 校验 4 个共享脚本全部通过。2026-12-27 整机重启后已确认生效（见第 5.1 节第 8 项）。
 3. hooks 共享入口契约与隔离测试（2026-12-27）：使用空音频目录模拟 stdin JSON，通过 `hooks.json` 内 commands 调用的入口脚本验证：Claude `Stop` 创建 `claude-...pid` 且不影响 Antigravity；Antigravity `Stop` + `USER_CANCELED` 输出 `{}` 且不创建 PID；Antigravity `Stop` + `NO_TOOL_CALL` 输出 `{}` 并创建 `antigravity-...pid`；Antigravity `PreInvocation` + `invocationNum=1` 保留倒计时、`invocationNum=0` 仅取消 Antigravity PID；Claude `UserPromptSubmit` 仅取消 Claude PID；全部测试通过（`SHARED_HOOK_TESTS_PASSED`）。
 4. 设置分叉校验：`python3 tools/check-ide-settings.py --show` 输出 `OK: shared=47 code_only=14 agy_only=2 value_diff=1`，唯一值差异为允许的 `update.mode`（Code `manual` / Antigravity `default`）。
@@ -287,6 +287,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-28 | 统一会话目录：将 CLI 数据合并进 `~/.gemini/antigravity/`，`~/.local/bin/agy` 包装脚本默认注入 `--app_data_dir=antigravity`，使 IDE/桌面 App/CLI/Hub 共用同一会话历史；更新 dotfiles 模板与 `remote-control.md` | `~/.gemini/antigravity/`、`~/.local/bin/agy`、`~/build-my-ubuntu/dotfiles/user-local/bin/agy`、[remote-control.md](remote-control.md)、本文件第 3.7 节 | `agy conversations list` 列出 12 个会话；`agy --hub` 启动验证通过；备份与回滚路径已记录 |
 | 2026-12-28 | 文档收口与重构：将 Antigravity 记录文档统一迁入 `~/build-my-ubuntu/antigravity/`（`README.md` 作为总览、原迁移记录重命名为 `migration.md`、模型方案重命名为 `model-gateway.md`）；工作区仅保留软链接并删除 `~/code/chore-docs/config-anti-gravity-api.md` | `~/build-my-ubuntu/antigravity/*`、`~/build-my-ubuntu/12-other-agent.md`、`~/build-my-ubuntu/README.md`、`~/software/config-anti-gravity/` 软链接 | 软链接与 Markdown 章节编号校验通过 |
 | 2026-12-28 | 扩展市场合规审计：确认 `ms-vscode.cpptools` 等 8 个 Open VSX 不存在的微软专有扩展在 Antigravity 中触发许可限制；卸载全部 8 项并清理残留目录，安装 `vscode-clangd`、`vscode-lldb`、`basedpyright` 替代；同步映射并清理 `settings.json` 旧键，简化 `install-extensions.py` 为纯 Open VSX 安装器 | `~/.antigravity-ide/extensions/`、`~/software/config-anti-gravity/extensions.json`、`tools/install-extensions.py`、`tools/check-ide-settings.py`、`~/.config/Antigravity IDE/User/settings.json`、[12-other-agent.md](../12-other-agent.md) | 32 个 Open VSX 扩展与清单一致；`check-ide-settings.py` 通过；`install-extensions.py --dry-run` 通过 |
+| 2026-12-28 | 补齐 Antigravity 补全接受键位：在 `keybindings.json` 新增 `Tab` → `acceptSelectedSuggestion`（`editorTextFocus && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && !inDebugRepl`），保证补全弹窗打开时与 VS Code 一致，并优先于 Antigravity Supercomplete 的 Tab 绑定 | `~/.config/Antigravity IDE/User/keybindings.json`、dotfiles 提交 `d00e53e` | JSONC 解析通过，`sync-dotfiles.py` 同步推送完成 |
 
 ## 8 迁移方案与决策记录（历史）
 
