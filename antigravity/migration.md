@@ -88,7 +88,7 @@
 | 源文件 | 目标文件 | 说明 |
 | --- | --- | --- |
 | `~/.config/Code/User/settings.json` | `~/.config/Antigravity IDE/User/settings.json` | 保留字体（`Sarasa Mono SC`、字号 18）、终端（`bash`、字号 16）、自动保存、按语言格式化（`eeyore.yapf`、`xaver.clang-format`、`C_Cpp.clang_format_fallbackStyle`）、`better-comments.tags`、`doxdocgen.*`、Git blame、Python/SSH/Telemetry、Linux Alt+Tab 菜单栏防抢焦点修复（`window.customMenuBarAltFocus`、`window.enableMenuBarMnemonics`）、`workbench.editorAssociations` 等习惯。 |
-| `~/.config/Code/User/keybindings.json` | `~/.config/Antigravity IDE/User/keybindings.json` | 迁移 VS Code 4 条快捷键：终端 `Shift+Enter` 换行、有选中时 `Ctrl+C` 复制、`Ctrl+V` 粘贴、C/C++ 下 `Ctrl+F12` 跳转声明；新增 1 条 Antigravity 侧补齐：补全列表打开时 `Tab` 接受当前选中项（`acceptSelectedSuggestion`），与 VS Code 习惯一致并优先于 Antigravity Supercomplete 的 Tab 绑定。 |
+| `~/.config/Code/User/keybindings.json` | `~/.config/Antigravity IDE/User/keybindings.json` | 迁移 VS Code 4 条快捷键：终端 `Shift+Enter` 换行、有选中时 `Ctrl+C` 复制、`Ctrl+V` 粘贴、C/C++ 下 `Ctrl+F12` 跳转声明；新增 2 条 Antigravity 侧补齐：补全列表打开时 `Tab` 接受当前选中项（`acceptSelectedSuggestion`），与 VS Code 习惯一致并优先于 Antigravity Supercomplete 的 Tab 绑定；选中代码后 `Ctrl+Esc` 送入聊天框（`antigravity.insertSnippet`，与 VS Code Claude Code 一致，原 `Ctrl+L` 仍保留）。 |
 
 会话框字号审计结论（2026-12-26 核查 Antigravity IDE `1.107.0`）：
 
@@ -297,6 +297,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-28 | 补齐 Antigravity 补全接受键位：在 `keybindings.json` 新增 `Tab` → `acceptSelectedSuggestion`（`editorTextFocus && suggestWidgetVisible && suggestWidgetHasFocusedSuggestion && !inDebugRepl`），保证补全弹窗打开时与 VS Code 一致，并优先于 Antigravity Supercomplete 的 Tab 绑定 | `~/.config/Antigravity IDE/User/keybindings.json`、dotfiles 提交 `d00e53e` | JSONC 解析通过，`sync-dotfiles.py` 同步推送完成 |
 | 2026-12-28 | 修复 AI 幽灵文本 `MODEL_TYPE_UNSPECIFIED`：为路由器配置、`antigravity-mode` 生成的 `models.list` 及当前 `~/.gemini/config/config.json` 模型补充 `"modelType": "MODEL_TYPE_CHAT"`；新增 `antigravity-ai-mode`（参数 `agy` / `basic` / `status`，控制 Antigravity `editor.inlineSuggest.enabled`），`use-agy` 只切换 Antigravity、`use-copilot` / `use-continue` 只切换 VS Code，`use-basic` 同时关闭两边 AI 补全 | `~/.config/antigravity-router/config.json`、`~/.local/bin/antigravity-mode`、`~/.local/bin/antigravity-ai-mode`、`~/.archer.bashrc`、`~/.gemini/config/config.json`、`dotfiles/MAPPING.md`、[05-vscode-settings.md](../05-vscode-settings.md) | `agy models` 配置读取通过；`antigravity-ai-mode agy/basic` 临时副本测试与 JSONC 解析通过 |
 | 2026-12-28 | 记录 Auto 模式权限与运行风格观察：Antigravity 因 `nonWorkspaceFileAccessPolicy` 为 `AGENT_SETTING_POLICY_ASK` 对工作区外文件询问授权，Claude Code auto 更激进；同模型下 Antigravity 较慢较谨慎、结果质量相当甚至略稳，保留现有严格策略 | 本文件第 3.8.2/3.8.4 节 | 仅文档记录，未修改任何配置 |
+| 2026-12-28 | 补齐选中代码送入聊天框快捷键：`keybindings.json` 新增 `Ctrl+Esc` → `antigravity.insertSnippet`（`editorTextFocus && editorHasSelection`），与 VS Code 中 Claude Code 一致，保留原 `Ctrl+L` | `~/.config/Antigravity IDE/User/keybindings.json`、dotfiles `antigravity-ide/keybindings.json`、本文件第 3.3 节 | JSONC 解析通过；已备份至 `~/.agents/backups/20261228-0522-keybindings/` |
 
 ## 8 迁移方案与决策记录（历史）
 
