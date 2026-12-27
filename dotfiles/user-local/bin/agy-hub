@@ -1,0 +1,51 @@
+#!/bin/sh
+# 重启 agy --hub（默认 4400 端口）并打印访问链接。
+#
+# 行为：
+#   1. 关闭已有 tmux 会话 agy-hub，并结束仍在监听端口的旧 agy 进程；
+#   2. 重新在 tmux 中拉起 `agy --hub`（共享统一会话目录 ~/.gemini/antigravity/）；
+#   3. 等待日志出现访问链接后输出 /tmp/agy-hub-<端口>.log。
+#
+# 背景与用法见 ~/build-my-ubuntu/antigravity/remote-control.md。
+
+set -eu
+
+PORT="${AGY_HUB_PORT:-4400}"
+SESSION="${AGY_HUB_SESSION:-agy-hub}"
+LOG_FILE="${AGY_HUB_LOG:-/tmp/agy-hub-${PORT}.log}"
+ADD_DIR="${AGY_HUB_ADD_DIR:-$HOME/software/config-anti-gravity}"
+AGY_BIN="$HOME/.local/bin/agy"
+
+listener_pids() {
+    ss -ltnp 2>/dev/null | awk -v p=":$PORT" '$4 ~ p"$" && match($0, /pid=[0-9]+/) {
+        print substr($0, RSTART + 4, RLENGTH - 4)
+    }' | sort -u
+}
+
+# 1. 停掉旧的 tmux 会话与端口占用进程（tmux kill-session 可能不会回收子进程）
+tmux kill-session -t "$SESSION" 2>/dev/null || true
+
+for sig in TERM KILL; do
+    pids=$(listener_pids)
+    [ -z "$pids" ] && break
+    # shellcheck disable=SC2086
+    kill -"$sig" $pids 2>/dev/null || true
+    sleep 0.5
+done
+
+# 2. 重新启动 Hub
+rm -f "$LOG_FILE"
+tmux new-session -d -s "$SESSION" \
+    "\"$AGY_BIN\" --hub --hub-port \"$PORT\" --add-dir \"$ADD_DIR\" 2>&1 | tee \"$LOG_FILE\""
+
+# 3. 等待访问链接就绪
+i=0
+while [ "$i" -lt 30 ]; do
+    if grep -q "Open in your browser" "$LOG_FILE" 2>/dev/null; then
+        break
+    fi
+    sleep 0.5
+    i=$((i + 1))
+done
+
+cat "$LOG_FILE"

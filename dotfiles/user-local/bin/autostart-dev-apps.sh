@@ -27,6 +27,7 @@ sleep 0.5 && launch wechat
 sleep 0.5 && launch marktext
 sleep 0.5 && launch code
 sleep 0.5 && launch antigravity-ide
+sleep 0.5 && [ -x "$HOME/.local/bin/agy-hub" ] && { log "launch agy-hub"; "$HOME/.local/bin/agy-hub" >/dev/null 2>&1 & }
 sleep 0.5 && launch google-chrome
 
 # 留在前台等它们全部退出：开机拉起我们的是 gnome-session-service，
