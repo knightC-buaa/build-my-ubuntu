@@ -28,6 +28,9 @@ if [ -z "${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
     unset gateway_url token_file
 fi
 
+# 自动压缩阈值：58.8 万 tokens（对应 Claude Code 的 autoCompactWindow；可用环境变量覆盖）
+export AGY_CLI_AUTO_COMPACT_OVERRIDE="${AGY_CLI_AUTO_COMPACT_OVERRIDE:-588000}"
+
 case "$1" in
     *://*)
         # OAuth 回调（antigravity-ide://...）交给 GUI 处理

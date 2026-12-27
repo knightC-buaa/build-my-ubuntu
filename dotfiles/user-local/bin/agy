@@ -28,6 +28,9 @@ if [ -z "${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
     unset gateway_url token_file
 fi
 
+# 自动压缩阈值：58.8 万 tokens（对应 Claude Code 的 autoCompactWindow；可用环境变量覆盖）
+export AGY_CLI_AUTO_COMPACT_OVERRIDE="${AGY_CLI_AUTO_COMPACT_OVERRIDE:-588000}"
+
 # 统一会话目录：默认使用 Antigravity IDE / 桌面 App 的 app_data_dir（antigravity），
 # 让 CLI、Hub 与 IDE 共用 ~/.gemini/antigravity/ 的会话历史；调用方已显式指定时保持原值。
 has_app_data_dir=0

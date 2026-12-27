@@ -146,7 +146,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 - **Antigravity IDE 内置 Context Usage Indicator**：实际会话界面（由 `agy --hub` 提供的 Web UI）支持 `contextUsageIndicatorEnabled` 设置。在 Antigravity 设置 → `Appearance` → 展开 `Advanced` → 打开 `Context Usage Indicator`（或在 `~/.gemini/config/config.json` 的 `userSettings` 中写入 `"contextUsageIndicatorEnabled": true`）。当前 `~/.gemini/config/config.json` 的 `userSettings.contextUsageIndicatorEnabled` 已为 `true`（2026-12-27 01:07 由 IDE 同步写入）；若界面未显示圆环，重载窗口即可。开启后输入框工具栏会出现圆环图标（`data-testid="context-usage-indicator"`），点击展开面板（`data-testid="context-usage-popover"`）显示已用百分比、`used/max tokens`、指令与对话 token 等；使用率达到 `>= 80%` 时圆环变为警告色，压缩后会提示 `compactedSinceLastCall`。
 - **`agy` CLI TUI**：内置 `/context`（`Visualize current context usage`，包含容量与自动压缩阈值）与 `/usage`（会话上下文用量、累计 token 数、账号配额）。
 - **模型选择器**：可在模型菜单的 `Context window` 子菜单查看/选择当前模型支持的上下文窗口档位。
-- **自动压缩阈值（对应 Claude Code 的 `autoCompactWindow`）**：Antigravity IDE 的 `settings.json` / `~/.gemini/config/config.json` 未提供同名持久化配置项；实际由环境变量 `AGY_CLI_AUTO_COMPACT_OVERRIDE` 控制（支持 token 数 `700000`、`800K`/`0.5M` 缩写或 `80%`，未设置时采用模型服务端默认阈值）。如需将其设为与 Claude Code 当前值一致的 `800000`，需在 `~/.local/bin/antigravity-ide`（或 `~/.local/bin/agy`）包装脚本中导出后重启 IDE；此项尚未修改。
+- **自动压缩阈值（对应 Claude Code 的 `autoCompactWindow`）**：Antigravity IDE 的 `settings.json` / `~/.gemini/config/config.json` 未提供同名持久化配置项；实际由环境变量 `AGY_CLI_AUTO_COMPACT_OVERRIDE` 控制（支持 token 数 `700000`、`800K`/`0.5M` 缩写或 `80%`，未设置时采用模型服务端默认阈值）。2026-12-28 已将其设为 `588000`（58.8 万 tokens，低于当前模型 `1048576` 的上下文上限），并在 `~/.local/bin/antigravity-ide`（覆盖 IDE、桌面入口与内置后端）及 `~/.local/bin/agy`（覆盖 CLI、`agy --hub` 与 `agy-hub` 别名）启动包装中导出（若调用方已设置环境变量则保留其值）。已运行的 IDE/Hub 需重启后生效；可在 `agy` TUI 的 `/context` 或 `/model` 确认当前阈值。
 
 ### 3.7 会话目录统一（IDE / 桌面 App / CLI / Hub）
 
@@ -264,7 +264,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 2. 模型模式切换脚本 `~/.local/bin/antigravity-mode` 仅管理 `~/.gemini/config/config.json` 的 `gateway` 与 `models` 两个顶层键，会保留 `plugins`（含 `migrated-settings`）与 `userSettings`。
 3. [已完成 2026-12-27] Claude Code 与 Antigravity 并发使用缓存倒计时已通过共享入口按客户端自动设置 `CACHE_TTL_REMINDER_PID_FILE` 隔离，并随 `agents/scripts/` 纳入 dotfiles。
 4. 若需单独调整 Antigravity 会话框字号，当前版本仅支持 `window.zoomLevel`（或单窗口 `Ctrl+=`）整体缩放，可关注后续 Antigravity 版本是否新增会话面板专用字号设置。
-5. Antigravity IDE 本体已启用自动检查更新（`update.mode: default` + `userSettings.autoCheckForUpdates: true`），重载窗口或重启后生效；内置 `agy` 与扩展亦自动更新。若需同步 Claude Code 当前 `autoCompactWindow=800000`，可后续决定是否在启动包装中导出 `AGY_CLI_AUTO_COMPACT_OVERRIDE=800000`。
+5. Antigravity IDE 本体已启用自动检查更新（`update.mode: default` + `userSettings.autoCheckForUpdates: true`），重载窗口或重启后生效；内置 `agy` 与扩展亦自动更新。自动压缩阈值已通过启动包装导出 `AGY_CLI_AUTO_COMPACT_OVERRIDE=588000`（对应 58.8 万 tokens；与 Claude Code 当前 `autoCompactWindow` 各自独立维护）。
 
 ### 6.2 遗留提醒
 
@@ -300,6 +300,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-28 | 补齐选中代码送入聊天框快捷键：`keybindings.json` 新增 `Ctrl+Esc` → `antigravity.insertSnippet`（`editorTextFocus && editorHasSelection`），与 VS Code 中 Claude Code 一致，保留原 `Ctrl+L` | `~/.config/Antigravity IDE/User/keybindings.json`、dotfiles `antigravity-ide/keybindings.json`、本文件第 3.3 节 | JSONC 解析通过；已备份至 `~/.agents/backups/20261228-0522-keybindings/` |
 | 2026-12-28 | 关闭终端环境贡献重启提醒并实时落盘 bash 历史：Antigravity 与 VS Code `settings.json` 均新增共享键 `terminal.integrated.environmentChangesRelaunch: false`（去掉 `ms-python.debugpy` 激活后旧终端上的 `⚠` 与“重新启动终端”提示，GUI 调试与扩展保留）；`~/.archer.bashrc` 在 `PROMPT_COMMAND` 加入保留 `$?` 的 `_archer_hist_append`（`history -a`），`_archer_susp_off` 仍居末 | `~/.config/Antigravity IDE/User/settings.json`、`~/.config/Code/User/settings.json`、`~/.archer.bashrc`、`dotfiles/{antigravity-ide,vscode}/settings.json`、`dotfiles/user-home/.archer.bashrc`、[04-ubuntu-settings.md](../04-ubuntu-settings.md) | JSONC 解析与 `bash -n` 通过；pty 实测 `false` 后 `$?` 仍为 1、`kill -9` 后历史仍在；dotfiles 44 项一致 |
 | 2026-12-28 | 排查并修复手机端 Hub 网页会话状态卡旧/新会话不显示：重启 4400 端口 Hub（PID 124301 → 224688），启动时重新 reconcile 13 个会话；更新 `remote-control.md` 记录原因与重启步骤 | [remote-control.md](remote-control.md) 第 4.5/4.7 节 | 渲染检查页面已显示 `config-anti-gravity`（最新）与 LeetCode 对话；`agy conversations list` 列出 13 个会话 |
+| 2026-12-28 | 设置 Antigravity 自动压缩窗口为 58.8 万 tokens：在 `~/.local/bin/antigravity-ide` 与 `~/.local/bin/agy` 包装脚本中导出 `AGY_CLI_AUTO_COMPACT_OVERRIDE=588000`（保留调用方覆盖值） | `~/.local/bin/antigravity-ide`、`~/.local/bin/agy`、dotfiles 副本、本文件第 3.6/6.1 节 | `sh -n` 与包装环境导出测试通过；重启 IDE/Hub 后生效 |
 
 ## 8 迁移方案与决策记录（历史）
 
