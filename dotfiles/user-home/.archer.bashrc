@@ -23,6 +23,8 @@ alias claude-auto='claude --dangerously-skip-permissions'
 alias topmem='echo "ps -eo pid,%mem,comm --sort=-%mem | head" && echo && ps -eo pid,%mem,comm --sort=-%mem | head'
 alias code-bashrc='code __HOME__/.archer.bashrc'
 alias agy-ide='antigravity-ide'
+# 启动/查看电脑端 agy --hub（供手机 Termux agyhub 隧道访问）
+alias agy-hub='(tmux has-session -t agy-hub 2>/dev/null || tmux new-session -d -s agy-hub "__HOME__/.local/bin/agy --hub --hub-port 4400 --add-dir __HOME__/software/config-anti-gravity 2>&1 | tee /tmp/agy-hub-4400.log"); sleep 2; cat /tmp/agy-hub-4400.log'
 alias chrome='google-chrome'
 
 #region Conda 环境快捷别名
