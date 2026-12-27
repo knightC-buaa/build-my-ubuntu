@@ -153,6 +153,8 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 - **统一目录**：全部入口共用 `~/.gemini/antigravity/`（即 Antigravity IDE / 桌面 App 默认目录）。CLI 与 `agy --hub` 通过 `~/.local/bin/agy` 包装脚本默认注入内部参数 `--app_data_dir=antigravity` 实现；调用方已显式传入 `--app_data_dir` 时保持原值。
 - **数据迁移（2026-12-28）**：将原 CLI 目录 `~/.gemini/antigravity-cli/` 下 `conversations/`（8 个 `.db`）、`brain/`、`annotations/`、`implicit/`、`plugin_data/`、`media_cas/`、`settings.json`、`history.jsonl` 合并到 `~/.gemini/antigravity/`；合并前备份至 `~/.gemini/backups/20261228-0027/antigravity-migration-backup.tar.gz`（`sha256`：`261b950f1d75db3e28958e013cad0610813d61134b2d8c77f7d79be45811b3ca`）。原 `~/.gemini/antigravity-cli/` 暂保留作回滚备份。
 - **结果**：合并后 `agy conversations list` 与 Hub 均可列出 `12` 个会话（IDE 原有 4 个 + CLI 原有 8 个，ID 无重叠），手机浏览器通过 Tailscale SSH 访问 Hub 时可续接 IDE 与 CLI 的全部原有对话。IDE 无需修改（其内置 Hub 启动时本来就传 `--app_data_dir=antigravity`）。
+- **CLI 会话续接到 IDE**：在命令行通过 `agy` 创建或使用的会话（元数据为 `default-cli-project` 或旧 `app_data_dir`），初始不一定出现在 IDE 左侧 Conversations 列表。需要续接时，在 IDE 中按 `Ctrl+Shift+A`（或命令面板搜 `Antigravity: Search / Pick Conversation`）打开搜索，输入会话标题/内容关键字，选中该会话即可续聊；**续接之后该会话会出现在左侧会话列表中**，后续可直接从列表打开（`source`/`app_data_dir` 也会转为 IDE 侧统一状态）。命令行侧也可用 `agy --conversation <id>` 直接续接。
+- **调试会话清理（2026-12-28）**：用 `agy conversations clean` 删除 8 个调试/测试残留会话（7 个 `/tmp` 下 CLI 冒烟测试 + 1 个验证 Hub 时产生的打开失败 browser 子代理会话），保留 5 个有效会话（`config-anti-gravity`、`ai-store-ceph-tutor`、`agy切换模式[原生 第三方]`、`初始化大模型安全工作区并调研开源项目`、`leetcode`）；删除前备份位于 `~/.agents/backups/20261228-0731-conversation-clean/`。
 - **风险与约定**：`--app_data_dir` 为未文档化内部参数；共享后避免在 IDE 与 CLI/Hub 同时写入同一对话，并保持 IDE 与 CLI 版本同步更新。若日后使用 `agy remote-control start` 注册 systemd 服务，该服务可能直接调用二进制而不经过包装脚本，需要单独确认参数。dotfiles 包装脚本模板已同步推送（`~/build-my-ubuntu` 提交 `a1f1000`）。
 
 ### 3.8 跨工具配置差异与 Antigravity 适配
@@ -303,6 +305,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-28 | 设置 Antigravity 自动压缩窗口为 58.8 万 tokens：在 `~/.local/bin/antigravity-ide` 与 `~/.local/bin/agy` 包装脚本中导出 `AGY_CLI_AUTO_COMPACT_OVERRIDE=588000`（保留调用方覆盖值） | `~/.local/bin/antigravity-ide`、`~/.local/bin/agy`、dotfiles 副本、本文件第 3.6/6.1 节 | `sh -n` 与包装环境导出测试通过；重启 IDE/Hub 后生效 |
 | 2026-12-28 | 进一步定位手机端 Hub 切回 `config-anti-gravity` 仍看旧内容：独立 Hub 进程在内存中缓存已加载对话 trajectory，不随外部 IDE 写入失效；关闭/切换对话与刷新网页无效，重启 Hub 后确认页面已显示最新对话内容 | [remote-control.md](remote-control.md) 第 5.6 节 | 重启 Hub（PID 243439）后渲染校验包含最新对话与 3cd2a07 等内容 |
 | 2026-12-28 | 远程控制收口：新增 `~/.local/bin/agy-hub`（默认重启 4400 Hub 并打印访问链接），`~/.archer.bashrc` 别名改用该脚本，`autostart-dev-apps.sh` 登录自启时调用；重构 `remote-control.md`（置顶日常命令与串行机制，删除 Termux CLI 对话方案） | `~/.local/bin/agy-hub`、`~/.local/bin/autostart-dev-apps.sh`、`~/.archer.bashrc`、`dotfiles/MAPPING.md`、`dotfiles/{user-local/bin/agy-hub,user-local/bin/autostart-dev-apps.sh,user-home/.archer.bashrc}`、[remote-control.md](remote-control.md)、[README.md](README.md) | `sh -n`/`bash -n` 通过；执行 `agy-hub` 重启成功并输出新链接；同步 dotfiles 45 项一致 |
+| 2026-12-28 | 清理 8 个调试残留会话（7 个 `/tmp` CLI 冒烟测试 + 1 个失败 browser 子代理），保留 5 个有效会话；在迁移文档第 3.7 节补充「CLI 会话在 IDE 中通过 `Ctrl+Shift+A` 搜索关键字续接并进入列表」的使用说明 | [migration.md](migration.md) 第 3.7 节、`~/.agents/backups/20261228-0731-conversation-clean/` | `agy conversations list` 显示 5 个会话；`2a88f812` 已在 IDE 续接并出现在列表 |
 
 ## 8 迁移方案与决策记录（历史）
 
