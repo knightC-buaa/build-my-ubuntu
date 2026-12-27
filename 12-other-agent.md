@@ -24,6 +24,7 @@
 2. 扩展以 `extensions.json` 为唯一清单。Open VSX 扩展通过 `antigravity-ide --install-extension` 安装并自动更新；微软专有扩展侧载时按 IDE 引擎版本选择兼容版本，升级策略为锁定兼容版本并按需更新。
 3. 扩展是否已安装以实际安装目录 `~/.antigravity-ide/extensions/` 为准；文档不维护扩展版本明细，清单需要变更时同步更新 `extensions.json`。
 4. IDE 本体启用自动检查更新；更新相关设置以实际配置文件为准，不回写到本文档。
+5. 会话目录统一为 `~/.gemini/antigravity/`：`~/.local/bin/agy` 包装脚本默认注入 `--app_data_dir=antigravity`，使 IDE、桌面 App、CLI 与 Hub 共用同一会话历史；迁移、风险与回滚细节见 `~/software/config-anti-gravity/README.md` 第 2.9 节。
 
 ### 1.3 规则与共享脚本原则
 
