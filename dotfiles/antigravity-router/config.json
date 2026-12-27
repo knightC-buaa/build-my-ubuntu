@@ -21,6 +21,7 @@
     {
       "modelId": "deepseek-flash",
       "displayName": "DeepSeek V4.1 Flash",
+      "modelType": "MODEL_TYPE_CHAT",
       "upstream": "deepseek",
       "upstreamModel": "deepseek-flash",
       "provider": "openai",
@@ -32,6 +33,7 @@
     {
       "modelId": "gemini-3.8-flash",
       "displayName": "Gemini 3.8 Flash (API)",
+      "modelType": "MODEL_TYPE_CHAT",
       "upstream": "gemini",
       "upstreamModel": "gemini-3.8-flash",
       "provider": "openai",
@@ -43,6 +45,7 @@
     {
       "modelId": "gemini-4-carbon",
       "displayName": "Gemini 4 Carbon (API)",
+      "modelType": "MODEL_TYPE_CHAT",
       "upstream": "gemini",
       "upstreamModel": "gemini-4-carbon",
       "provider": "openai",
@@ -54,6 +57,7 @@
     {
       "modelId": "gemini-4-neon",
       "displayName": "Gemini 4 Neon (API)",
+      "modelType": "MODEL_TYPE_CHAT",
       "upstream": "gemini",
       "upstreamModel": "gemini-4-neon",
       "provider": "openai",
@@ -65,6 +69,7 @@
     {
       "modelId": "gemini-helium",
       "displayName": "Gemini Helium (API)",
+      "modelType": "MODEL_TYPE_CHAT",
       "upstream": "gemini",
       "upstreamModel": "gemini-helium",
       "provider": "openai",
@@ -76,6 +81,7 @@
     {
       "modelId": "gemini-4-hydrogen",
       "displayName": "Gemini 4 Hydrogen (API)",
+      "modelType": "MODEL_TYPE_CHAT",
       "upstream": "gemini",
       "upstreamModel": "gemini-4-hydrogen",
       "provider": "openai",

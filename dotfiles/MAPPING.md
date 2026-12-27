@@ -38,6 +38,7 @@
 | tree | ~/.claude/providers | claude/providers | provider profile(glm/mimo/deepseek，不含密钥) |
 | tree | ~/.claude/sounds | claude/sounds | 16 个 wav + README |
 | file | ~/.local/bin/vscode-ai-mode | user-local/bin/vscode-ai-mode | AI 补全开关 |
+| file | ~/.local/bin/antigravity-ai-mode | user-local/bin/antigravity-ai-mode | Antigravity 幽灵补全开关 |
 | file | ~/.local/bin/autostart-dev-apps.sh | user-local/bin/autostart-dev-apps.sh | 开机自启脚本 |
 | file | ~/.local/bin/input-switch | user-local/bin/input-switch | 输入法切换(org / wechat),含语音键互换 |
 | file | ~/.local/bin/claude-glm | user-local/bin/claude-glm | 终端 GLM 启动器 |

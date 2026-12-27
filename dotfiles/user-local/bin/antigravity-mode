@@ -120,6 +120,7 @@ def build_gateway_fields(router_config: dict[str, Any]) -> tuple[dict[str, Any],
     passthrough_keys = (
         "modelId",
         "displayName",
+        "modelType",
         "provider",
         "maxTokens",
         "maxOutputTokens",
@@ -129,7 +130,11 @@ def build_gateway_fields(router_config: dict[str, Any]) -> tuple[dict[str, Any],
     for entry in router_config.get("models", []):
         if not isinstance(entry, dict) or not entry.get("modelId"):
             continue
-        models.append({key: entry[key] for key in passthrough_keys if key in entry})
+        model = {key: entry[key] for key in passthrough_keys if key in entry}
+        # Antigravity 的内联补全/Supercomplete 需要明确的模型类型；
+        # 缺省值 MODEL_TYPE_UNSPECIFIED 会导致 MODEL_TYPE_UNSPECIFIED 报错。
+        model.setdefault("modelType", "MODEL_TYPE_CHAT")
+        models.append(model)
     if not models:
         raise ValueError(f"{ROUTER_CONFIG} has no models")
 

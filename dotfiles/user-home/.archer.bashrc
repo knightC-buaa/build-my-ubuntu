@@ -14,7 +14,7 @@
 #   保留  claude-auto                     —— 关闭权限门禁的启动器;经用户明确同意保留
 #   新增  never-sleep / normal-sleep       —— 本机独有,切换长任务期间的自动挂起
 #   新增  终端按键区(Ctrl+Z 撤销 / tty SUSP 切换)—— 已并入 04-ubuntu-settings.md
-#   新增  use-copilot / use-continue / use-basic —— 一键切换 VS Code 的 AI 补全来源
+#   新增  use-copilot / use-continue / use-basic / use-agy —— 切换 VS Code / Antigravity 的 AI 补全来源
 #         见 ~/build-my-ubuntu/05-vscode-settings.md(本机 VS Code 全部内容的归属文档)
 
 alias claude-auto='claude --dangerously-skip-permissions'
@@ -87,19 +87,23 @@ alias chrome='google-chrome'
   fi
 #endregion
 
-#region VS Code AI 补全来源切换(本机独有)
+#region VS Code / Antigravity AI 补全来源切换(本机独有)
   # 三个命令改的是 ~/.config/Code/User/settings.json 里一段带标记的配置块,
   # 脚本只替换标记之间的内容,不重写整个文件(那文件里有大量注释和尾随逗号,
   # 任何 JSON 序列化器都会把它们抹掉)。VS Code 监听用户设置文件,
   # 外部改动会即时生效,一般不需要重启窗口。
+  #   Antigravity 幽灵文本由 antigravity-ai-mode 控制 ~/.config/Antigravity IDE/User/settings.json
+  #   的 editor.inlineSuggest.enabled;VS Code 与 Antigravity 各自独立切换。
   #   省 Copilot 免费额度(2000 次/月)、或嫌 DeepSeek 延迟高  → use-copilot
   #   继续用 Continue + DeepSeek FIM(便宜、不限量、更慢)    → use-continue
-  #   刷题:两个 AI 补全都关,只剩 IntelliSense 语法提示      → use-basic
-  # 看当前状态: vscode-ai-mode status
+  #   刷题:两个 AI 补全和 Antigravity 幽灵文本都关           → use-basic
+  #   Antigravity 幽灵补全开                                → use-agy
+  # 看当前状态: vscode-ai-mode status / antigravity-ai-mode status
   # 完整背景、参数取舍与验证 → ~/build-my-ubuntu/05-vscode-settings.md
   alias use-copilot='vscode-ai-mode copilot'
   alias use-continue='vscode-ai-mode continue'
-  alias use-basic='vscode-ai-mode basic'
+  alias use-basic='vscode-ai-mode basic && antigravity-ai-mode basic'
+  alias use-agy='antigravity-ai-mode agy'
 #endregion
 
 #命令行提示符(PS1)配置

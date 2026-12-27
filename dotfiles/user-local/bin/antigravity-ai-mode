@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""切换 Antigravity IDE 的 AI 幽灵文本（inline suggestions）。
+
+用法:
+    antigravity-ai-mode agy      # 打开 Antigravity AI 幽灵文本
+    antigravity-ai-mode basic    # 关闭 Antigravity AI 幽灵文本,只剩 IntelliSense 语法提示
+    antigravity-ai-mode status   # 只看当前状态,不改
+
+改的是 ~/.config/Antigravity IDE/User/settings.json 里一段带标记的块:
+    // >>> antigravity-ai-mode >>>
+    "editor.inlineSuggest.enabled": false,
+    // <<< antigravity-ai-mode <<<
+
+当前先通过全局 editor.inlineSuggest.enabled 开关控制 Antigravity 的
+Supercomplete 幽灵文本（不修改 Antigravity 内部 uss-tabPreferences 状态）。
+命令行别名见 ~/.archer.bashrc: use-agy / use-basic。
+"""
+
+import json
+import os
+import re
+import sys
+
+SETTINGS = os.environ.get(
+    "ANTIGRAVITY_USER_SETTINGS",
+    os.path.expanduser("~/.config/Antigravity IDE/User/settings.json"),
+)
+BEGIN = "// >>> antigravity-ai-mode >>>"
+END = "// <<< antigravity-ai-mode <<<"
+KEY = "editor.inlineSuggest.enabled"
+MODES = {
+    "agy": (True, "Antigravity AI 幽灵补全 ✅"),
+    "basic": (False, "Antigravity AI 幽灵补全 ❌ — 只剩 IntelliSense 语法提示"),
+}
+
+
+def strip_jsonc(text):
+    """去掉 // 注释与尾随逗号,仅用于校验。"""
+    out, i, n, in_str, esc = [], 0, len(text), False, False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+            i += 1
+            continue
+        if c == '"':
+            in_str = True
+            out.append(c)
+            i += 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        out.append(c)
+        i += 1
+    cleaned = re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+    data = json.loads(cleaned)
+    if not isinstance(data, dict):
+        raise ValueError("settings.json 不是 JSON 对象")
+    return data
+
+
+def find_block(text):
+    lines = text.split("\n")
+    starts = [i for i, l in enumerate(lines) if l.strip() == BEGIN]
+    ends = [i for i, l in enumerate(lines) if l.strip() == END]
+    if not starts or not ends:
+        return None
+    if len(starts) != 1 or len(ends) != 1 or starts[0] > ends[0]:
+        sys.exit("中止:标记不唯一或顺序不对,请手动检查 settings.json 里的 antigravity-ai-mode 标记")
+    return starts[0], ends[0]
+
+
+def render_block(enabled):
+    value = "true" if enabled else "false"
+    return "\n".join(
+        [
+            BEGIN,
+            "  // 由 use-basic / use-agy 改写(脚本 ~/.local/bin/antigravity-ai-mode)。",
+            "  // 手改这里的内容会在下次 use-* 时被覆盖;要改默认行为请改脚本。",
+            f'  "{KEY}": {value},',
+            END,
+        ]
+    )
+
+
+def insert_block(text, block):
+    idx = text.rfind("\n}")
+    if idx == -1:
+        sys.exit("中止:找不到根对象的结尾,拒绝改写")
+    head, tail = text[:idx], text[idx:]
+    stripped = head.rstrip()
+    if stripped and not stripped.endswith("{") and not stripped.endswith(","):
+        stripped = stripped + ","
+    return stripped + "\n" + block + "\n" + tail.lstrip("\n")
+
+
+def warn_duplicate(text_without_block):
+    if re.search(r'"%s"\s*:' % re.escape(KEY), text_without_block):
+        print(f'  ⚠ 块外还有一处 "{KEY}",它会覆盖块内设置 —— 建议手动删掉那一处')
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    if mode not in (*MODES, "status", "-h", "--help", ""):
+        sys.exit(f"用法: {os.path.basename(__file__)} <agy|basic|status>")
+    if mode in ("", "-h", "--help"):
+        print(__doc__)
+        return
+    if not os.path.exists(SETTINGS):
+        sys.exit(f"找不到设置文件: {SETTINGS}")
+
+    text = open(SETTINGS, encoding="utf-8").read()
+    try:
+        strip_jsonc(text)
+    except Exception as exc:
+        sys.exit(f"中止:现有 settings.json 不是合法 JSONC —— {exc}")
+
+    span = find_block(text)
+    if span:
+        lines = text.split("\n")
+        head = "\n".join(lines[: span[0]])
+        tail = "\n".join(lines[span[1] + 1 :])
+        outside = head + tail
+    else:
+        head, tail, outside = text, "", text
+
+    if mode == "status":
+        current = strip_jsonc(text).get(KEY, "(default: true)")
+        print(f"设置文件: {SETTINGS}")
+        print(f"  {KEY}: {current}")
+        if span:
+            for line in text.split("\n")[span[0] : span[1] + 1]:
+                print("  " + line.strip())
+        else:
+            print("  还没有 antigravity-ai-mode 块(默认 agy;运行 antigravity-ai-mode basic / agy 后会创建)")
+        warn_duplicate(outside)
+        return
+
+    enabled, blurb = MODES[mode]
+    block = render_block(enabled)
+    new = (head.rstrip("\n") + "\n" + block + "\n" + tail.lstrip("\n")) if span else insert_block(text, block)
+    try:
+        strip_jsonc(new)
+    except Exception as exc:
+        sys.exit(f"中止:改写后的内容不是合法 JSONC —— {exc}")
+
+    if new == text:
+        print(f"已经是 {mode} 模式,无需改动")
+    else:
+        with open(SETTINGS, "w", encoding="utf-8") as f:
+            f.write(new)
+        print(f"已切到 {mode} 模式:{blurb} ({KEY}: {str(enabled).lower()})")
+    print(f"  → {os.path.relpath(SETTINGS, os.path.expanduser('~'))} 已更新,Antigravity IDE 会自动生效")
+    warn_duplicate(outside)
+
+
+if __name__ == "__main__":
+    main()
