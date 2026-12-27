@@ -100,13 +100,26 @@
 
 #### 3.4.1 扩展来源与安装结果
 
-Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`，原有仅中文语言包；2026-12-27 已对照 `~/.vscode/extensions/` 补齐 `37` 个扩展（其中 `29` 个通过 Open VSX 安装，`8` 个从本机 VS Code 已安装目录打包为 VSIX 后侧载）：
+Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 曾对照 `~/.vscode/extensions/` 迁移 `37` 个扩展；2026-12-28 复核发现其中 `8` 个不在 Antigravity 市场（Open VSX）的微软专有扩展会触发许可限制或与内置远程功能冲突，已全部卸载并替换为 Open VSX 开源扩展。当前共 `32` 个扩展，全部来自 Open VSX：
 
-- **Open VSX 安装（28 个新增 + 预装中文语言包）**：`aaron-bond.better-comments`、`cschlosser.doxdocgen`、`eeyore.yapf`、`foxundermoon.shell-format`、`intellsmi.comment-translate`、`jeff-hykin.better-cpp-syntax`、`mechatroner.rainbow-csv`、`ms-azuretools.vscode-containers`、`ms-ceintl.vscode-language-pack-zh-hans`（预装 `1.106.0`）、`ms-python.black-formatter`、`ms-python.debugpy`、`ms-python.isort`、`ms-python.python`、`ms-python.vscode-python-envs`、`ms-vscode.cmake-tools`、`ms-vscode.cpptools-themes`、`ms-vscode.hexeditor`、`ms-vscode.makefile-tools`、`ms-vscode.powershell`、`redhat.java`、`uctakeoff.vscode-counter`、`vscjava.vscode-gradle`、`vscjava.vscode-java-debug`、`vscjava.vscode-java-dependency`、`vscjava.vscode-java-pack`、`vscjava.vscode-java-test`、`vscjava.vscode-maven`、`xaver.clang-format`、`yzane.markdown-pdf`。
-- **本地 VSIX 侧载（微软专有、Open VSX 无对应包）**：`ms-vscode.cpptools`（`1.35.6`）、`ms-vscode.cpptools-extension-pack`、`ms-vscode.cpp-devtools`、`ms-python.vscode-pylance`、`ms-vscode-remote.remote-containers`、`ms-vscode-remote.remote-ssh-edit`、`ms-vscode.remote-explorer`、`ms-vscode-remote.remote-ssh`（为兼容 Antigravity IDE `1.107.0`，从 VS Code Marketplace 选取 `0.125.2026081318`，其 `engines.vscode` 为 `^1.107.0`；本机 VS Code 的 `0.128.0` 要求 `^1.133.0`，不兼容）。
-- **版本差异**：Open VSX 对部分扩展返回了与 Antigravity `1.107.0` 兼容的较旧版本（如 `ms-python.vscode-python-envs@1.20.1`、`ms-azuretools.vscode-containers@2.4.5`、`vscjava.vscode-gradle@3.18.0`、`yzane.markdown-pdf@1.5.0` 等）；中文语言包保留预装的 `1.106.0`（VS Code 的 `1.148` 面向更高引擎版本）。
+- **当前 Open VSX 清单**：以 `~/software/config-anti-gravity/extensions.json` 为准（`32` 项，含 2026-12-27 安装的 29 项及 2026-12-28 新增的 `detachhead.basedpyright`、`llvm-vs-code-extensions.vscode-clangd`、`vadimcn.vscode-lldb`）。`ms-vscode.cmake-tools` 与 `ms-vscode.cpptools-themes` 是 Open VSX 上的 MIT 扩展，保留；卸载 `ms-vscode.cpptools-extension-pack` 时 CLI 曾连带移除这两项，已重新安装。
+- **C/C++ 与 Python 开源替代**：
+  - `llvm-vs-code-extensions.vscode-clangd@0.6.0`：补全、跳转与诊断；本机 `/usr/bin/clangd` 已安装。`xaver.clang-format` 继续负责格式化，`~/code/.clang-format` 作为项目样式来源，已移除 `C_Cpp.clang_format_fallbackStyle`。
+  - `vadimcn.vscode-lldb@1.12.3`（CodeLLDB）：C/C++ 调试。
+  - `detachhead.basedpyright@1.40.3`：Python 语言服务；保留 `ms-python.python` 做解释器发现与调试，通过 `"python.languageServer": "None"` 避免与 Python 扩展内置语言服务冲突。
+- **远程开发改用内置扩展**：Antigravity IDE 自带 `google.antigravity-remote-openssh`（Antigravity Remote - SSH）、`google.antigravity-dev-containers`（Antigravity Remote - Dev Containers）、`google.antigravity-remote-wsl`（Antigravity Remote - WSL），提供 `SSH (Antigravity)`、`Dev Containers (Antigravity)` 等视图与命令，不再需要微软 Remote 扩展。
+- **已移除的非 Open VSX 扩展（8 项）**：
+  - `ms-vscode.cpptools@1.35.6`：激活时输出许可报错（`C/C++ 扩展只能用于 Microsoft Visual Studio...`），语言服务退出；由 `vscode-clangd` + `vscode-lldb` 替代。
+  - `ms-vscode.cpp-devtools@0.9.3`：预发布许可，仅限 Microsoft 产品；启动即报许可错误，且只是给 GitHub Copilot agent 提供 C++/CMake 工具，不需要。
+  - `ms-vscode.cpptools-extension-pack@1.5.1`：MIT 元包本身无功能，捆绑上述微软专有扩展；单独保留 `cmake-tools` 与 `cpptools-themes`。
+  - `ms-python.vscode-pylance@2026.4.1`：微软专有许可并校验宿主，已由 `basedpyright` 替代。
+  - `ms-vscode-remote.remote-containers@0.491.0`：要求有效 Visual Studio Code 许可；由内置 `antigravity-dev-containers` 替代。
+  - `ms-vscode-remote.remote-ssh@0.125.2026081318`：要求有效 Visual Studio Code 许可；由内置 `antigravity-remote-openssh` 替代。
+  - `ms-vscode-remote.remote-ssh-edit@0.87.0`：微软 Remote Development 许可；随 `remote-ssh` 卸载，内置 SSH 直接读取标准 `~/.ssh/config`。
+  - `ms-vscode.remote-explorer@0.5.0`：微软 Remote Development 许可；随 `remote-ssh` 卸载，内置远程扩展自带视图。
+- **版本差异**：Open VSX 对部分扩展返回了与 Antigravity `1.107.0` 兼容的较旧版本（如 `ms-python.vscode-python-envs@1.20.1`、`ms-azuretools.vscode-containers@2.4.5`、`vscjava.vscode-gradle@3.18.0`、`yzane.markdown-pdf@1.5.0` 等）；中文语言包保留预装的 `1.106.0`（VS Code 的 `1.148` 面向更高引擎版本）。`vadimcn.vscode-lldb` 由 Open VSX 下载 VSIX 安装，扩展注册表中 `source` 记为 `vsix`，仍属于市场扩展。
 - **明确跳过**：`Anthropic.claude-code`（2 版本）与 `Continue.continue` 属其他 AI 助手扩展，未迁移。
-- **生效方式**：已安装到扩展目录与 `~/.antigravity-ide/extensions/extensions.json`；Antigravity IDE 需要重载窗口或重启后加载新扩展。
+- **生效方式**：已安装到扩展目录并写入 `~/.antigravity-ide/extensions/extensions.json`；卸载/安装后需重载窗口或重启 Antigravity IDE 生效。被移除的 8 个扩展目录已清理，卸载前注册表与设置备份位于 `~/.agents/backups/20261228-extension-audit/`。
 
 #### 3.4.2 设置差异治理与复现工具
 
@@ -114,9 +127,9 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`，原有仅中�
 
 | 文件 | 用途 | 当前实测 / 口径 |
 | --- | --- | --- |
-| `tools/check-ide-settings.py` | 比较 `~/.config/Code/User/settings.json` 与 `~/.config/Antigravity IDE/User/settings.json` 的共享键，检测未记录的分叉。`--show` 打印差异明细；发现未预期差异时退出码 `1`。 | `OK: shared=52 code_only=9 value_diff=1`；允许值差异为 `update.mode`（VS Code `manual`，Antigravity `default`）；`claudeCode.*`、`continue.*`、`github.copilot.*` 视为有意仅在 VS Code 保留的键。 |
-| `extensions.json` | Antigravity 扩展清单：目标版本 `Antigravity IDE 1.107.0`；`open_vsx` 29 项、`side_loaded` 8 项、`skipped` 2 项（`Anthropic.claude-code`、`Continue.continue`）。 | 记录各扩展已安装版本；`remote-ssh` 备注兼容选择 `1.107.0 -> 0.125.2026081318`。 |
-| `tools/install-extensions.py` | 按 `extensions.json` 复现扩展安装：跳过已装；Open VSX 扩展调用 `antigravity-ide --install-extension`；微软专有扩展优先从本机 `~/.vscode/extensions` 选择引擎兼容版本打包最小 VSIX 侧载，缺失时查询 VS Code Marketplace API 下载兼容 VSIX；支持 `--dry-run`、`--manifest`、`--ide-bin`。 | `--dry-run` 实测：识别 Antigravity IDE 版本 `(1, 107, 0)`、已安装 37 个扩展并全部跳过；`py_compile` 通过。 |
+| `tools/check-ide-settings.py` | 比较 `~/.config/Code/User/settings.json` 与 `~/.config/Antigravity IDE/User/settings.json` 的共享键，检测未记录的分叉。`--show` 打印差异明细；发现未预期差异时退出码 `1`。 | `OK: shared=47 code_only=14 agy_only=2 value_diff=1`；允许值差异为 `update.mode`（VS Code `manual`，Antigravity `default`）；VS Code 专属扩展键（`claudeCode.*`、`continue.*`、`github.copilot.*` 与微软扩展的 `C_Cpp.*`、`python.analysis.*`、`remote.SSH.*`）及 Antigravity 侧替代键（`python.languageServer`、`basedpyright.analysis.autoImportCompletions`）视为有意差异。 |
+| `extensions.json` | Antigravity 扩展清单：目标版本 `Antigravity IDE 1.107.0`；`open_vsx` 32 项、`excluded_non_marketplace` 8 项、`skipped` 2 项（`Anthropic.claude-code`、`Continue.continue`）。 | 记录各扩展已安装版本与排除的微软专有扩展及原因；全部受管扩展来自 Open VSX。 |
+| `tools/install-extensions.py` | 按 `extensions.json` 安装 Open VSX 扩展：跳过已装；若检测到已安装的 `excluded_non_marketplace` 扩展则告警并返回非零；支持 `--dry-run`、`--manifest`、`--ide-bin`。 | `--dry-run` 实测：识别 Antigravity IDE 版本 `(1, 107, 0)`、已安装 32 个扩展并全部跳过，无排除扩展告警；`py_compile` 通过。 |
 
 ### 3.5 自动更新机制与配置
 
@@ -203,11 +216,11 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`，原有仅中�
 
 ### 5.1 校验方式与实测结果
 
-1. 校验 `~/.gemini/config/plugins/migrated-settings/plugin.json`、`hooks.json` 与 `extensions.json` 均为合法 JSON（已通过 `python3 -m json.tool` 与 `json.load` 检查）；校验 `~/.config/Antigravity IDE/User/settings.json`（53 项，`update.mode == "default"`）与 `keybindings.json`（4 条）JSONC 解析有效；校验 `~/.gemini/config/config.json`（权限 `0600`）的 `userSettings.autoCheckForUpdates == true` 且 `plugins`、`gateway` 保留完整。
+1. 校验 `~/.gemini/config/plugins/migrated-settings/plugin.json`、`hooks.json` 与 `extensions.json` 均为合法 JSON（已通过 `python3 -m json.tool` 与 `json.load` 检查）；校验 `~/.config/Antigravity IDE/User/settings.json`（50 项，`update.mode == "default"`）与 `keybindings.json`（4 条）JSONC 解析有效；校验 `~/.gemini/config/config.json`（权限 `0600`）的 `userSettings.autoCheckForUpdates == true` 且 `plugins`、`gateway` 保留完整。
 2. 共享 rules 入口核对：`~/.agents/AGENTS.md` 为唯一正文（`5341` 字节，低于 Antigravity 单规则 `24 KB` 限制）；`~/.claude/CLAUDE.md` 仅一行 `@../.agents/AGENTS.md`；`rules/claude.md` 仅含 frontmatter 与 include 行；`bash -n` 校验 4 个共享脚本全部通过。2026-12-27 整机重启后已确认生效（见第 5.1 节第 8 项）。
 3. hooks 共享入口契约与隔离测试（2026-12-27）：使用空音频目录模拟 stdin JSON，通过 `hooks.json` 内 commands 调用的入口脚本验证：Claude `Stop` 创建 `claude-...pid` 且不影响 Antigravity；Antigravity `Stop` + `USER_CANCELED` 输出 `{}` 且不创建 PID；Antigravity `Stop` + `NO_TOOL_CALL` 输出 `{}` 并创建 `antigravity-...pid`；Antigravity `PreInvocation` + `invocationNum=1` 保留倒计时、`invocationNum=0` 仅取消 Antigravity PID；Claude `UserPromptSubmit` 仅取消 Claude PID；全部测试通过（`SHARED_HOOK_TESTS_PASSED`）。
-4. 设置分叉校验：`python3 tools/check-ide-settings.py --show` 输出 `OK: shared=52 code_only=9 value_diff=1`，唯一值差异为允许的 `update.mode`（Code `manual` / Antigravity `default`）。
-5. 扩展安装与复现：`antigravity-ide --list-extensions --show-versions` 显示 `37` 个扩展；`python3 tools/install-extensions.py --dry-run` 识别 IDE 版本 `(1,107,0)` 与 37 个已装扩展并全部跳过；`~/.antigravity-ide/extensions/extensions.json` 可正常解析。
+4. 设置分叉校验：`python3 tools/check-ide-settings.py --show` 输出 `OK: shared=47 code_only=14 agy_only=2 value_diff=1`，唯一值差异为允许的 `update.mode`（Code `manual` / Antigravity `default`）。
+5. 扩展安装与复现：`antigravity-ide --list-extensions --show-versions` 显示 `32` 个扩展，全部来自 Open VSX；`python3 tools/install-extensions.py --dry-run` 识别 IDE 版本 `(1,107,0)` 与 32 个已装扩展并全部跳过；`~/.antigravity-ide/extensions/extensions.json` 可正常解析。
 6. dotfiles 同步校验：`python3 ~/build-my-ubuntu/automation/sync-dotfiles.py --dry-run` 覆盖 `43/43` 项；实际 push 生成提交 `0ae17f5` 与 `361cfec`；`--apply --dry-run` 输出 `应用 0 / 已一致 43 / 冲突 0 / 缺失 0`，验证 `__HOME__` 模板化与双向一致性。
 7. 在 Antigravity IDE 中人工确认 `Sarasa Mono SC` 字体、终端 `Ctrl+C`/`Ctrl+V`、自动保存、窗口菜单栏 Alt+Tab 行为与回复结束提示音生效。
 8. **整机重启后实测（2026-12-27）**：
@@ -215,10 +228,15 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`，原有仅中�
    - **本地网关**：`router.py` 进程运行中，`http://127.0.0.1:18765/health` 返回 `{"status": "ok"}`；当次会话日志记录 `Making Gateway streaming request to: http://127.0.0.1:18765/v1/chat/completions`。
    - **扩展加载**：`antigravity-ide --list-extensions --show-versions` 统计 `37` 个扩展，IDE 日志可见第三方扩展（如 Comment Translate）加载记录。
    - **Antigravity hook**：当次会话日志出现 `user_prompt_submit_hooks_latency_ms:7`，表明 `PreInvocation` 已调用共享 `agent-prompt-hook.sh`。
-   - **配置一致性与用户确认**：`tools/check-ide-settings.py` 仍返回 `OK: shared=52 code_only=9 value_diff=1`；`sync-dotfiles.py --apply --dry-run` 输出 `43` 项一致、`0` 冲突；用户现场确认提示音、全局规则与界面效果正常。
+   - **配置一致性与用户确认**：`tools/check-ide-settings.py` 仍返回 `OK: shared=52 code_only=9 value_diff=1`；`sync-dotfiles.py --apply --dry-run` 输出 `43` 项一致、`0` 冲突；用户现场确认提示音、全局规则与界面效果正常。（当时结果；2026-12-28 扩展调整后的当前校验见第 10 项。）
 9. **统一会话目录实测（2026-12-28）**：
    - 隔离副本与正式合并后，`~/.local/bin/agy conversations list` 均列出 `12` 个会话（4 个 IDE 会话 + 8 个 CLI 会话，原 ID 无重叠）；显式传入 `--app_data_dir=antigravity-cli` 时仍可列出旧目录 8 个会话。
    - `~/.local/bin/agy --hub --hub-port 4499` 正常启动，输出 `Server version: 2.43.0`、`CLI version: 1.6.4`，使用 `~/.gemini/antigravity/` 目录。
+10. **扩展来源审计与替换实测（2026-12-28）**：
+   - 卸载 8 个非 Open VSX 扩展（含触发许可报错的 `ms-vscode.cpptools` 与 `ms-vscode.cpp-devtools`），清理残留目录；安装 `detachhead.basedpyright@1.40.3`、`llvm-vs-code-extensions.vscode-clangd@0.6.0`、`vadimcn.vscode-lldb@1.12.3`，并补回被扩展包卸载连带移除的 `ms-vscode.cmake-tools@1.25.10` 与 `ms-vscode.cpptools-themes@2.0.0`。
+   - `antigravity-ide --list-extensions --show-versions` 显示 `32` 个扩展，全部来自 Open VSX；`extensions.json` 的 `excluded_non_marketplace` 8 项均未安装。
+   - `python3 tools/install-extensions.py --dry-run` 识别 IDE `(1, 107, 0)`、32 个已装扩展全部跳过，无排除扩展告警；`py_compile` 通过。
+   - `python3 tools/check-ide-settings.py --show` 输出 `OK: shared=47 code_only=14 agy_only=2 value_diff=1`；Antigravity `settings.json` 为 50 项。
 
 ### 5.2 回滚与管理
 
@@ -227,7 +245,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`，原有仅中�
 - **回滚 IDE 设置与快捷键**：删除 `~/.config/Antigravity IDE/User/settings.json` 或 `keybindings.json` 即可恢复默认值（迁移前该目录下不存在这两个文件）；如需恢复手动更新，将 `update.mode` 改回 `"manual"` 并在 `~/.gemini/config/config.json` 移除 `userSettings.autoCheckForUpdates`。
 - **回滚共享规则与脚本（SSOT 收口）**：从 `~/.agents/backups/20261227-0536/` 恢复 `claude-CLAUDE.md` -> `~/.claude/CLAUDE.md`、`migrated-rules-claude.md` -> `~/.gemini/config/plugins/migrated-settings/rules/claude.md`、`claude-settings.json` -> `~/.claude/settings.json`、`migrated-hooks.json` -> `~/.gemini/config/plugins/migrated-settings/hooks.json`；先移除 `~/.claude/scripts/{play-random-sound.sh,cache-ttl-reminder.py}` 兼容软链，将备份的 `play-random-sound.sh`、`cache-ttl-reminder.py` 复制回 `~/.claude/scripts/`，再移除 `~/.agents/` 下的共享目录即可完全还原迁移前状态。回滚 dotfiles 可 revert `~/build-my-ubuntu` 的 `0ae17f5` 与 `361cfec` 两个提交。
 - **Claude Code 侧现状与回滚**：`~/.claude/CLAUDE.md` 已改为 `@../.agents/AGENTS.md`；`~/.claude/settings.json` 的 hooks 已改为调用共享入口；`~/.claude/scripts/play-random-sound.sh` 与 `cache-ttl-reminder.py` 已迁至 `~/.agents/scripts/`，原路径保留兼容软链；`cache-ttl-reminder.py` 仅新增向后兼容的 `CACHE_TTL_REMINDER_PID_FILE`。回滚见上一条备份说明。
-- **扩展回滚**：可按需用 `antigravity-ide --uninstall-extension <ext-id>` 卸载，或直接管理 `~/.antigravity-ide/extensions/`；`tools/install-extensions.py` 仅跳过已装扩展，不执行卸载。
+- **扩展回滚**：可按需用 `antigravity-ide --uninstall-extension <ext-id>` 卸载，或直接管理 `~/.antigravity-ide/extensions/`；`tools/install-extensions.py` 仅跳过已装扩展，不执行卸载。卸载/安装前注册表与设置备份位于 `~/.agents/backups/20261228-extension-audit/`；被移除的微软专有扩展只能在 VS Code 中使用，不建议重新侧载到 Antigravity（会再次触发许可限制）。
 - **回滚统一会话目录**：移除 `~/.local/bin/agy` 中 `--app_data_dir=antigravity` 默认注入逻辑（恢复为修改前版本或 revert dotfiles 对应提交），再删除从 CLI 合并进 `~/.gemini/antigravity/` 的 8 个会话文件与对应 `brain/` 目录即可回到双目录状态；完整备份位于 `~/.gemini/backups/20261228-0027/antigravity-migration-backup.tar.gz`，可解压恢复 `antigravity` 与 `antigravity-cli` 两个目录（恢复前先关闭 IDE 与 CLI）。
 - **回滚文档收口**：如需恢复文档到工作区，可将 `~/build-my-ubuntu/antigravity/` 中的对应文档复制回 `~/software/config-anti-gravity/` 并移除软链接；`chore-docs/config-anti-gravity-api.md` 历史副本可由版本控制或备份恢复。
 
@@ -268,8 +286,11 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`，原有仅中�
 | 2026-12-28 | 新增远程控制文档，记录本地网关模式下 Remote Control 限制与 `agy --hub` + Tailscale SSH 方案，并在迁移文档与 `12-other-agent.md` 建立引用 | [remote-control.md](remote-control.md)、本文件、`~/build-my-ubuntu/12-other-agent.md` | 文档校验通过；`/tmp` 调研补丁未改动系统配置 |
 | 2026-12-28 | 统一会话目录：将 CLI 数据合并进 `~/.gemini/antigravity/`，`~/.local/bin/agy` 包装脚本默认注入 `--app_data_dir=antigravity`，使 IDE/桌面 App/CLI/Hub 共用同一会话历史；更新 dotfiles 模板与 `remote-control.md` | `~/.gemini/antigravity/`、`~/.local/bin/agy`、`~/build-my-ubuntu/dotfiles/user-local/bin/agy`、[remote-control.md](remote-control.md)、本文件第 3.7 节 | `agy conversations list` 列出 12 个会话；`agy --hub` 启动验证通过；备份与回滚路径已记录 |
 | 2026-12-28 | 文档收口与重构：将 Antigravity 记录文档统一迁入 `~/build-my-ubuntu/antigravity/`（`README.md` 作为总览、原迁移记录重命名为 `migration.md`、模型方案重命名为 `model-gateway.md`）；工作区仅保留软链接并删除 `~/code/chore-docs/config-anti-gravity-api.md` | `~/build-my-ubuntu/antigravity/*`、`~/build-my-ubuntu/12-other-agent.md`、`~/build-my-ubuntu/README.md`、`~/software/config-anti-gravity/` 软链接 | 软链接与 Markdown 章节编号校验通过 |
+| 2026-12-28 | 扩展市场合规审计：确认 `ms-vscode.cpptools` 等 8 个 Open VSX 不存在的微软专有扩展在 Antigravity 中触发许可限制；卸载全部 8 项并清理残留目录，安装 `vscode-clangd`、`vscode-lldb`、`basedpyright` 替代；同步映射并清理 `settings.json` 旧键，简化 `install-extensions.py` 为纯 Open VSX 安装器 | `~/.antigravity-ide/extensions/`、`~/software/config-anti-gravity/extensions.json`、`tools/install-extensions.py`、`tools/check-ide-settings.py`、`~/.config/Antigravity IDE/User/settings.json`、[12-other-agent.md](../12-other-agent.md) | 32 个 Open VSX 扩展与清单一致；`check-ide-settings.py` 通过；`install-extensions.py --dry-run` 通过 |
 
 ## 8 迁移方案与决策记录（历史）
+
+> 本节记录 2026-12-27 的原始方案与决策；其中微软专有侧载扩展部分已于 2026-12-28 废止（见第 3.4.1 节与第 7 节审计日志）。
 
 ### 8.1 背景与参考实践
 

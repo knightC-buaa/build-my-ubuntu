@@ -22,7 +22,7 @@
 ### 1.2 安装与扩展原则
 
 1. Antigravity IDE 与启动包装分离：本体位于 `~/.local/opt/antigravity-ide/`，日常入口为 `~/.local/bin/antigravity-ide` 与 `~/.local/bin/agy`；包装脚本只处理系统代理与本地网关 Token 注入，不复制业务配置。
-2. 扩展以 `extensions.json` 为唯一清单。Open VSX 扩展通过 `antigravity-ide --install-extension` 安装并自动更新；微软专有扩展侧载时按 IDE 引擎版本选择兼容版本，升级策略为锁定兼容版本并按需更新。
+2. 扩展以 `extensions.json` 为唯一清单，受管扩展全部来自 Antigravity 市场（Open VSX），通过 `antigravity-ide --install-extension` 安装并自动更新。不在 Open VSX 的微软专有扩展不得侧载到 Antigravity（会触发许可限制）：远程开发使用内置 Antigravity Remote 扩展，C/C++ 使用 `vscode-clangd` + `vscode-lldb`，Python 使用 `basedpyright`。
 3. 扩展是否已安装以实际安装目录 `~/.antigravity-ide/extensions/` 为准；文档不维护扩展版本明细，清单需要变更时同步更新 `extensions.json`。
 4. IDE 本体启用自动检查更新；更新相关设置以实际配置文件为准，不回写到本文档。
 5. 会话目录统一为 `~/.gemini/antigravity/`：`~/.local/bin/agy` 包装脚本默认注入 `--app_data_dir=antigravity`，使 IDE、桌面 App、CLI 与 Hub 共用同一会话历史；迁移、风险与回滚细节见 [antigravity/migration.md](antigravity/migration.md) 第 3.7 节。
@@ -36,7 +36,7 @@
 
 ### 1.4 IDE 设置与模型模式原则
 
-1. IDE 设置采用「双文件 + 差异校验」：VS Code 与 Antigravity 各自维护真实配置文件，共享键必须一致；`update.mode` 与 VS Code 专属扩展键（`claudeCode.*`、`continue.*`、`github.copilot.*`）作为有意差异，通过 `~/software/config-anti-gravity/tools/check-ide-settings.py` 校验，不靠隐式同步。
+1. IDE 设置采用「双文件 + 差异校验」：VS Code 与 Antigravity 各自维护真实配置文件，共享键必须一致；`update.mode`、VS Code 专属 AI 扩展键（`claudeCode.*`、`continue.*`、`github.copilot.*`）、微软专有扩展键（`C_Cpp.*`、`python.analysis.*`、`remote.SSH.*`）以及 Antigravity 侧开源替代扩展键（`python.languageServer`、`basedpyright.*`）作为有意差异，通过 `~/software/config-anti-gravity/tools/check-ide-settings.py` 校验，不靠隐式同步。
 2. 需要新增跨 IDE 设置时，先在实际配置文件落盘并通过差异校验脚本，再决定是否纳入 dotfiles；文档只记录原则，不复制设置正文。
 3. 模型模式通过 `~/.local/bin/antigravity-mode` 在本地统一网关与 Google 账号之间切换；本地网关实现与配置见 [antigravity/model-gateway.md](antigravity/model-gateway.md) 及相关脚本。
 4. `~/.gemini/config/config.json` 与本地网关 Token 属于动态或敏感状态，不纳入 dotfiles。
