@@ -28,4 +28,19 @@ if [ -z "${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
     unset gateway_url token_file
 fi
 
+# 统一会话目录：默认使用 Antigravity IDE / 桌面 App 的 app_data_dir（antigravity），
+# 让 CLI、Hub 与 IDE 共用 ~/.gemini/antigravity/ 的会话历史；调用方已显式指定时保持原值。
+has_app_data_dir=0
+for arg in "$@"; do
+    case "$arg" in
+        --app_data_dir|--app_data_dir=*)
+            has_app_data_dir=1
+            break
+            ;;
+    esac
+done
+if [ "$has_app_data_dir" -eq 0 ]; then
+    set -- --app_data_dir=antigravity "$@"
+fi
+
 exec __HOME__/.gemini/bin/agy "$@"
