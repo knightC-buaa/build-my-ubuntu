@@ -1,0 +1,9 @@
+{
+  "uuid": "always-show-window-titles@archer.local",
+  "name": "Always Show Window Titles",
+  "description": "Keep window titles visible in the overview at all times, with larger and highlighted styling.",
+  "shell-version": [
+    "50"
+  ],
+  "version": 1
+}

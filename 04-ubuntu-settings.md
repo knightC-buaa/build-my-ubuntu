@@ -728,6 +728,26 @@ stdbuf -oL wev -f wl_keyboard > /tmp/wev.log 2>&1
 
 ---
 
+## 七、GNOME Shell 概览窗口标题常显与大号醒目样式（2026-12-28）
+
+**需求**：Ubuntu 桌面（GNOME Shell 50.1 / Wayland）概览里同时开两个 Antigravity IDE 窗口时，标题默认只悬停显示且样式普通；希望所有窗口标题**始终显示**、字体比原默认大 50%、颜色更醒目。
+
+**现状与实现**：GNOME Shell 没有对应的内置开关——`WindowPreview`（`resource:///org/gnome/shell/ui/windowPreview.js`）把标题 `St.Label` 初始 `visible: false`，仅由悬停/聚焦触发的 `showOverlay()` / `hideOverlay()` 切换。本机通过自建本地扩展实现：
+
+- 扩展目录：`~/.local/share/gnome-shell/extensions/always-show-window-titles@archer.local/`（dotfiles 副本 `dotfiles/gnome-shell-extensions/always-show-window-titles@archer.local/`）
+- `extension.js`：导入 shell 的 `WindowPreview` 模块，替换 `WindowPreview.prototype._init`、`showOverlay`、`hideOverlay`，让 `_title` 始终 `show()` 且 `opacity = 255`（关闭按钮仍保留原悬停显示/隐藏与窗口缩放行为）；并在 `Main.overview` 的 `showing` / `shown` 信号后扫描已有预览，兜底处理启用前已创建的实例。
+- `stylesheet.css`：覆盖 `.window-caption`，`font-size: 1.5em`（相对默认大 50%）、`font-weight: 700`、醒目亮黄色 `#ffd54f`、更明显的深色胶囊背景与黄色描边。
+- `metadata.json`：`uuid` 为 `always-show-window-titles@archer.local`，`shell-version` 为 `["50"]`。
+
+**启用与验证**：GNOME Shell 仅在启动时扫描用户扩展目录，因此已将 UUID 加入 `gsettings` 的 `org.gnome.shell enabled-extensions`，**需注销并重新登录（或整机重启）后生效**。重登后可用 `gnome-extensions info always-show-window-titles@archer.local` 确认状态为 `ENABLED` / `ACTIVE`；打开概览即可看到两个窗口标题同时常显。
+
+**调整与回滚**：
+
+- 修改字体/颜色：编辑上述扩展目录的 `stylesheet.css`（例如调整 `font-size`、`color`、`border-color`），然后禁用再启用扩展或注销重登。
+- 回滚：`gsettings set org.gnome.shell enabled-extensions "['ding@rastersoft.com', 'ubuntu-dock@ubuntu.com', 'tiling-assistant@ubuntu.com', 'kimpanel@kde.org']"`，并删除该扩展目录，注销重登即可恢复原悬停标题行为。
+
+---
+
 ## 附：本文档的合并历史（2026-10-14 / 2026-10-17）
 
 ### 2026-10-14：原三份文档并入本文
