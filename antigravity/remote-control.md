@@ -110,7 +110,7 @@ cd /home/archer/software/config-anti-gravity
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
 | 电脑端 Hub | 已启动 | 在 `tmux` 会话 `agy-hub` 中运行 `/home/archer/.local/bin/agy --hub --hub-port 4400 --add-dir /home/archer/software/config-anti-gravity`，监听 `127.0.0.1:4400`，日志在 `/tmp/agy-hub-4400.log`；访问地址形如 `http://localhost:4400/#t=<token>`，本次 token 不写入文档，查看日志获取。 |
-| 会话目录 | 已统一 | 包装脚本默认注入 `--app_data_dir=antigravity`，Hub 可列出全部 `12` 个会话（含 IDE 原有 4 个与 CLI 原有 8 个）。 |
+| 会话目录 | 已统一 | 包装脚本默认注入 `--app_data_dir=antigravity`，Hub 可列出全部 `13` 个会话（含 IDE 原有 4 个与 CLI 原有 8 个，以及后续新增的 LeetCode 会话）。 |
 | Tailscale | 已连通 | 电脑 `archer-ubuntu`（`<本机 tailnet IP>`）与手机 `cc-magic5`（`<手机 tailnet IP>`）在线，直连可 ping 通。 |
 | 手机 SSH 服务 | Termux `sshd` 正常 | 手机 `<手机 tailnet IP>:8022` 可达，Termux 已安装 OpenSSH；电脑用 `~/.ssh/id_ed25519` 可登录手机 Termux，用于远程维护。 |
 | 手机密钥 | 已授权 | Termux 新生成的 `termux-cc-magic5`（`SHA256:S2yuMdocreTBZFO3WD51Ns5BFfDoVLxIwWRRjjB3unQ`）已加入电脑 `~/.ssh/authorized_keys`。 |
@@ -118,7 +118,7 @@ cd /home/archer/software/config-anti-gravity
 | 端口转发 | 已验证 | 手机 Termux → 电脑 SSH 公钥认证成功，手机本地 `127.0.0.1:4400` 经隧道访问电脑 Hub 返回 HTTP `200`。 |
 | Termius 方案 | 已放弃 | Termius 安卓版端口转发需 Pro；其新生成的密钥不在电脑 `authorized_keys` 中；App 私有目录 `/data/data/com.server.auditor.ssh.client` 无法从 Termux 读取。当前改用 Termux + `agyhub` 别名。 |
 | 手机访问 URL | 已确认 | `http://127.0.0.1:4400/#t=<token>` 中的 token 随 Hub 重启变化，Hub 运行期间打开一次后可在同一浏览器仅访问 `http://127.0.0.1:4400`。 |
-| 文档记录 | 已写入 | 本节已记录于本文档；待用户实际在手机浏览器验证页面显示 12 个会话与续接 IDE 对话。 |
+| 文档记录 | 已写入 | 本节已记录于本文档；2026-12-28 06:18 重启 Hub 后已验证手机端/浏览器页面可列出全部 13 个会话（含 `config-anti-gravity` 最新状态与 LeetCode 对话）；状态卡旧的排查见第 4.7 节。 |
 
 ### 4.6 整机重启后的重连步骤
 
@@ -147,7 +147,22 @@ ss -ltn | grep 4400
 
 2. 手机确认 Tailscale 已连接；打开 Termux，输入 `agyhub` 重新建立 `4400` 隧道（旧隧道会因电脑重启断开；该别名保存在手机 `~/.bashrc`，电脑重启不影响它）。如手机也重启过，先在 Termux 执行 `sshup` 启动 `sshd` 与唤醒锁。
 3. 手机浏览器打开第 1 步得到的新完整 URL；在本次 Hub 运行期间首次打开后，后续可直接访问 `http://127.0.0.1:4400`。
-4. 验证：电脑执行 `agy conversations list` 应仍列出统一目录 `~/.gemini/antigravity/` 下的 12 个会话；`antigravity-mode status` 应显示 `mode: gateway (local router)` 且 `local router: reachable`。
+4. 验证：电脑执行 `agy conversations list` 应仍列出统一目录 `~/.gemini/antigravity/` 下的 13 个会话；`antigravity-mode status` 应显示 `mode: gateway (local router)` 且 `local router: reachable`。
+
+### 4.7 常见问题：手机网页状态不更新或新会话不显示
+
+- **原因**：`agy --hub` 是独立进程，会在启动时从 `~/.gemini/antigravity/` 加载一次会话摘要快照，并与 IDE 自带的语言服务进程（`agy --hub --hub-port=<临时端口>`）各自维护内存状态。Hub 启动之后由 IDE 新增或更新的会话（例如 `config-anti-gravity` 的新消息、之后创建的 LeetCode 对话）不会推送到已运行的 Hub 进程，手机网页就会停留在启动时的快照。
+- **处理**：在电脑端重启 4400 端口的 Hub 进程即可重新加载全部会话摘要。注意 `tmux kill-session -t agy-hub` 可能不会杀掉 `agy` 子进程，需同时确认端口释放：
+
+```bash
+pkill -f '/home/archer/.gemini/bin/agy --app_data_dir=antigravity --hub --hub-port 4400' || true
+tmux kill-session -t agy-hub 2>/dev/null || true
+agy-hub
+tail -n 10 /tmp/agy-hub-4400.log   # 获取本次新的 #t=<token> 链接
+```
+
+- 重启后 token 会变化；手机端 SSH 隧道（`agyhub`）仍然可用，只需在手机浏览器打开新链接（`http://127.0.0.1:4400/#t=<token>`）。
+- **并发提醒**：IDE 与 Hub 同时操作同一个对话仍存在写入竞争风险，尽量避免；只用手机查看/续接时，查看最新状态前先重启 Hub。
 
 可选优化：若不想每次手动建 `tmux`，可把上述启动命令加入桌面登录自启（如 `~/.config/autostart/` 或 systemd 用户服务）；但新 token 仍需从 `/tmp/agy-hub-4400.log` 读取。
 
