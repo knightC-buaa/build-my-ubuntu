@@ -24,6 +24,7 @@
 | F 行（不按 `Fn`） | 按 F1–F12 出**标准功能键**；亮度/播放/音量退到 `Fn+` | §六 `fnmode=2` |
 | `Fn+F1`–`Fn+F12` | 苹果键位：亮度 / Exposé / Launchpad / 切输入源 / 中英 / 播放 / 音量 | §6.6 |
 | 风扇 | Linux 侧读不到也改不了 —— 用「挂起」绕过 | §四（存档备查） |
+| 概览窗口标题 | 始终显示（悬停不再是前提），比默认大 50%、醒目亮黄色 `#ffd54f`、背景透明 | §七 自建 GNOME Shell 扩展 |
 
 以上**除 §六 外全部是用户级设置**（dconf / `~/.archer.bashrc` / `~/.config/autostart/`）—— 零提权、零重启、随时可改回。
 **§六 是例外**：它改的是内核模块参数（`/etc/modprobe.d/` 一个文件 + 一次重启），要提权。
@@ -736,7 +737,7 @@ stdbuf -oL wev -f wl_keyboard > /tmp/wev.log 2>&1
 
 - 扩展目录：`~/.local/share/gnome-shell/extensions/always-show-window-titles@archer.local/`（dotfiles 副本 `dotfiles/gnome-shell-extensions/always-show-window-titles@archer.local/`）
 - `extension.js`：导入 shell 的 `WindowPreview` 模块，替换 `WindowPreview.prototype._init`、`showOverlay`、`hideOverlay`，让 `_title` 始终 `show()` 且 `opacity = 255`（关闭按钮仍保留原悬停显示/隐藏与窗口缩放行为）；并在 `Main.overview` 的 `showing` / `shown` 信号后扫描已有预览，兜底处理启用前已创建的实例。
-- `stylesheet.css`：覆盖 `.window-caption`，`font-size: 1.5em`（相对默认大 50%）、`font-weight: 700`、醒目亮黄色 `#ffd54f`、更明显的深色胶囊背景与黄色描边。
+- `stylesheet.css`：覆盖 `.window-caption`，`font-size: 1.5em`（相对默认大 50%）、`font-weight: 700`、醒目亮黄色 `#ffd54f`、背景透明、黄色描边。
 - `metadata.json`：`uuid` 为 `always-show-window-titles@archer.local`，`shell-version` 为 `["50"]`。
 
 **启用与验证**：GNOME Shell 仅在启动时扫描用户扩展目录，因此已将 UUID 加入 `gsettings` 的 `org.gnome.shell enabled-extensions`，**需注销并重新登录（或整机重启）后生效**。重登后可用 `gnome-extensions info always-show-window-titles@archer.local` 确认状态为 `ENABLED` / `ACTIVE`；打开概览即可看到两个窗口标题同时常显。

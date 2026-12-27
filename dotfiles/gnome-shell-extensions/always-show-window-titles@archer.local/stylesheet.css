@@ -2,7 +2,7 @@
     font-size: 1.5em;
     font-weight: 700;
     color: #ffd54f;
-    background-color: rgba(0, 0, 0, 0.92);
+    background-color: transparent;
     border: 1px solid rgba(255, 213, 79, 0.6);
     padding: 6px 14px;
 }
