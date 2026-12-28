@@ -51,6 +51,7 @@
 | file | ~/.local/bin/antigravity-ide | user-local/bin/antigravity-ide | Antigravity IDE 启动包装（代理与本地网关 Token） |
 | file | ~/.local/bin/agy | user-local/bin/agy | agy CLI 启动包装 |
 | file | ~/.local/bin/agy-hub | user-local/bin/agy-hub | agy --hub 重启启动器（默认重启并输出访问链接） |
+| file | ~/.local/bin/pc-share | user-local/bin/pc-share | 只读文件共享启动器（rclone serve http，监听 127.0.0.1:8080，根目录 ~/code） |
 | file | ~/.local/bin/antigravity-mode | user-local/bin/antigravity-mode | Antigravity 模型模式切换 |
 | file | ~/.local/bin/antigravity-router | user-local/bin/antigravity-router | 本地统一网关启动包装 |
 | file | ~/.config/antigravity-router/config.json | antigravity-router/config.json | 本地统一网关配置 |

@@ -155,14 +155,14 @@ Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt �
 ### 远程接入(Tailscale + OpenSSH + tmux)—— 2026-10-14/15
 
 需求:家里物理显示器前有人看着,本地 tmux 干活;**外出用手机 / 笔记本只读围观同一个 tmux**,必要时解锁。
-选型、安装步骤、只读机制、回滚 → **[09-remote-access.md](09-remote-access.md)**(本节只记"装了什么")。
+选型、安装步骤、只读机制、回滚 → **[09-remote-access.md](09-remote-access.md)**(本节只记"装了什么";电脑 → 手机 Termux SSH 服务端配置见 §5,手机端不经过本机 apt)。
 
 | 包 | 版本 | 来源 | 说明 |
 |---|---|---|---|
 | **`tailscale`** | `1.104.1` | **官方源** `pkgs.tailscale.com/stable/ubuntu resolute main` | Ubuntu 官方源里**没有**。`resolute` 分支实测存在,**不用**退到静态 tarball。签名指纹 `2596A99EAAB33821893C0A79458CA832957F5868`(与官方公布一致) |
 | `tailscale-archive-keyring` | `1.35.181` | 同上 | 随源一起装 |
 | `openssh-server` | `1:10.2p1-2ubuntu3.7` | apt | 走 **`ssh.socket` 按需激活**,不是常驻 `ssh.service` —— 改完配置要 `systemctl restart ssh.socket` |
-| `tmux` | `3.6a-2ubuntu0.1` | apt | 只读 / 可写靠**客户端 flag**,机制与原文更正见 09 号文档 §四 |
+| `tmux` | `3.6a-2ubuntu0.1` | apt | 只读 / 可写靠**客户端 flag**,机制与原文更正见 09 号文档 §4 |
 
 **改动的系统配置**(SSOT 在 09 号文档,这里只列落点):
 
@@ -176,6 +176,14 @@ Fcitx5 里跑微信输入法官方 Android 引擎的第三方移植;不是 apt �
 > ① **`tailscale` 不在 Ubuntu 源里** —— `apt-cache policy tailscale` 返回空**不是故障**,要加官方源。
 > ② **`ufw` 装了、`systemctl is-active ufw` 也报 active,但 `ENABLED=no` 时规则一条没加载** ——
 > oneshot 单元跑过了就显示 active,**会骗人**。判断防火墙真伪要看 `ufw status` 或 `/etc/ufw/ufw.conf`。
+
+### 文件只读共享(rclone)—— 2026-12-28
+
+需求:手机经 SSH 隧道按需只读浏览电脑 `~/code` 下的文档,不占手机存储。方案、配置与回滚 → **[09-remote-access.md](09-remote-access.md)** §6。
+
+| 包 | 版本 | 来源 | 说明 |
+|---|---|---|---|
+| `rclone` | `1.60.1+dfsg-4ubuntu3.2` | apt(universe) | 仅作只读 HTTP 共享服务 `rclone serve http`,仅监听 `127.0.0.1:8080`,由 `~/.local/bin/pc-share` 与 `autostart-dev-apps.sh` 管理 |
 
 ### MarkText(开源 Markdown 编辑器)—— 2026-11-13
 

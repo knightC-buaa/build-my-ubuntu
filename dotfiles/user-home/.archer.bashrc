@@ -25,6 +25,8 @@ alias code-bashrc='code /home/archer/.archer.bashrc'
 alias agy-ide='antigravity-ide'
 # 重启并查看电脑端 agy --hub（供手机 Termux agyhub 隧道访问）
 alias agy-hub='/home/archer/.local/bin/agy-hub'
+# 启动/查看电脑端只读文件共享（供手机 Termux pcfiles 隧道按需访问 ~/code）
+alias pc-share='/home/archer/.local/bin/pc-share'
 alias chrome='google-chrome'
 
 #region Conda 环境快捷别名

@@ -1,14 +1,16 @@
-# 远程接入:Tailscale + tmux 只读围观
+# 远程接入:双向 SSH、Tailscale 与 tmux 只读围观
 
 > **状态:已配置,关键路径全部实测(2026-10-15);真机(Android)已实际接入 —— 经 tailnet 与经局域网两条路都通。**
+> **电脑 → 手机 Termux SSH 服务端已配置并实测(LAN 2026-11-21;tailnet 2026-12-28 确认可达),见 §5。**
+> **电脑 → 手机只读文件共享(rclone + SSH 隧道,共享 `~/code`)已配置并实测(2026-12-28),见 §6。**
 > 本文是**执行记录** —— 为什么这么选、怎么装的、
 > 只读机制到底怎么用,以及**对起草稿三处错误的更正**。
 > **装了哪些包、版本号、来源**归 [02-install-software.md](02-install-software.md) §四(SSOT);
-> **配置现状以 `~/.tmux.conf`、`/etc/ssh/sshd_config.d/99-remote.conf`、`ufw status` 的实际值为准。**
+> **配置现状以 `~/.tmux.conf`、`/etc/ssh/sshd_config.d/99-remote.conf`、`ufw status` 的实际值为准。
 
 ---
 
-## 一、需求与结论
+## 1 需求与结论
 
 场景:家里 Linux 挂着**物理显示器、现场有人**。本地用 tmux 干活,屏幕实时可见;
 外出用**手机 / 笔记本经 Tailscale + SSH 接入同一个 tmux**,**默认只读**围观,必要时切读写。
@@ -16,14 +18,16 @@
 | # | 需求 | 结论 |
 |---|---|---|
 | 1 | 外出能看家里这块屏 | ✅ Tailscale 虚拟网 + OpenSSH + tmux 多路 attach |
-| 2 | 默认只读,现场可解锁 | ✅ 机制见 §四 —— **原草稿的三条命令是错的** |
+| 2 | 默认只读,现场可解锁 | ✅ 机制见 §4 —— **原草稿的三条命令是错的** |
 | 3 | 语音 | 走微信 / 会议,**不绑 Linux**(不在本文范围) |
-| 4 | 不用 VNC / `ssh -X` | ✅ 见 §二.2 |
-| 5 | 公网 IPv6 备份通道 | ❌ **主动放弃** —— 理由见 §二.3 |
+| 4 | 不用 VNC / `ssh -X` | ✅ 见 §2.2 |
+| 5 | 公网 IPv6 备份通道 | ❌ **主动放弃** —— 理由见 §2.3 |
+| 6 | 电脑经 SSH 连接安卓手机(拉取文件 / 远程维护) | ✅ Termux + OpenSSH `sshd`(端口 8022,LAN 与 tailnet 均可),见 §5 |
+| 7 | 手机按需只读阅读电脑 `~/code`(不占手机存储) | ✅ `rclone serve http --read-only` 仅监听 `127.0.0.1:8080` + SSH 隧道 `pcfiles`,见 §6 |
 
 ---
 
-## 二、选型
+## 2 选型
 
 ### 2.1 为什么是 tmux 多路 attach
 
@@ -45,7 +49,7 @@
 | 本机**确有公网 IPv6** | `<本机公网 IPv6>`(电信),`tailscale netcheck` 也报 `IPv6: yes` |
 | 路由器 WAN 上也**有公网 IPv4** | netcheck 的 STUN 结果 `<路由器公网 IP>:<STUN 端口>` |
 | 但要走 IPv6 备线,必须同时满足 | ① 小米路由器放行 IPv6 入站 ② 本机防火墙对**全球**开 22 ③ 地址变化要 DDNS |
-| 而 ② 与「防火墙只放 `tailscale0`」**直接打架** | 见 §三.5 |
+| 而 ② 与「防火墙只放 `tailscale0`」**直接打架** | 见 §3.5 |
 
 **取舍**:既然 IPv6 备线要付出的代价是"22 端口全球裸开",而收益只是"Tailscale 挂了时的备用路" ——
 不值。**这条路留着不关死**,哪天真需要,照着本节的三个条件补即可。
@@ -57,12 +61,12 @@
   → **FlClash 没跑(或核心没点「播放」)时,Tailscale 控制面可能连不上。**
 - **中继延迟高**:打洞失败会退到 DERP。实测最近节点是**圣弗朗西斯科 175.5ms**,香港反而 237.9ms。
 - 打洞条件尚可:`UDP: true`、`MappingVariesByDestIP: false`(端点无关映射,利好直连)。
-  **真机接入已跑通**(见 §五),但**那次走的是直连还是 DERP 中继仍未知** —— 事后回溯不到(重启清了
+  **真机接入已跑通**(见 §7),但**那次走的是直连还是 DERP 中继仍未知** —— 事后回溯不到(重启清了
   WireGuard 统计);下次手机在线时看 `tailscale status` 该 peer 的最后一列即知。
 
 ---
 
-## 三、安装过程(可复现)
+## 3 安装过程(可复现 —— 电脑端作为 SSH 服务端:手机/笔记本 → 电脑)
 
 > 提权走 `pkexec`(本机 `sudo` 是 sudo-rs,见 [02-install-software.md](02-install-software.md) §五)。
 
@@ -75,17 +79,22 @@ chmod 700 ~/.ssh; chmod 600 ~/.ssh/authorized_keys ~/.ssh/id_ed25519
 ```
 
 **不设口令**,理由:有口令则手机端每次连接都要敲。
-代价是密钥文件本身成了单点 —— 靠"仅密钥 + `AllowUsers` + ufw 只放 `tailscale0`"来兜(见 §二.3 的取舍)。
+代价是密钥文件本身成了单点 —— 靠"仅密钥 + `AllowUsers` + ufw 只放 `tailscale0`"来兜(见 §2.3 的取舍)。
 
-**`~/.ssh/authorized_keys` 实际是两把**(2026-10-15 实测):
+**`~/.ssh/authorized_keys` 实际有三把(2026-10-15 实测 / 2026-12-28 补充):**
 
 | 指纹 | 来历 | 谁在用 |
 |---|---|---|
-| `SHA256:Qy95pxgdwaKxG6ufsamrn+nl4CKulWy5MbdcKzQgbSQ` | 上面 `ssh-keygen` 生成的本机密钥(`~/.ssh/id_ed25519`) | 本机自连、局域网与 `tailscale0` 自测 |
-| `SHA256:BksiGU5a1PB3+PtbL9Ynu/uCFOJ6IA0bfa1qUM6irRY` | **手机 SSH 客户端自己生成的**(文件里无 comment,10-15 追加) | **手机**(内网、tailnet 两条路都用它) |
+| `SHA256:Qy95pxgdwaKxG6ufsamrn+nl4CKulWy5MbdcKzQgbSQ` | 上面 `ssh-keygen` 生成的本机密钥(`~/.ssh/id_ed25519`) | 本机自连、局域网与 `tailscale0` 自测;**电脑 → 手机 Termux SSH 也用它**(见 §5.6) |
+| `SHA256:BksiGU5a1PB3+PtbL9Ynu/uCFOJ6IA0bfa1qUM6irRY` | **手机 SSH 客户端(Termius)自己生成的**(文件里无 comment,10-15 追加) | 手机(内网、tailnet 两条路都用它;旧密钥仍保留在 `authorized_keys`) |
+| `SHA256:S2yuMdocreTBZFO3WD51Ns5BFfDoVLxIwWRRjjB3unQ` | 手机 Termux 新生成的 `termux-cc-magic5`(12-28 追加) | 手机 Termux → 电脑(`agyhub` SSH 隧道,见 [antigravity/remote-control.md](antigravity/remote-control.md) §5.4) |
 
 > ⚠️ **原计划的"同一把密钥装进 Android 和 Windows 两边"没有成立** —— 手机端用的是它自己那把公钥,
-> **不用从本机拷私钥过去**。Windows 笔记本尚未接入(见 §六.6),那条老装法**别照抄**。
+> **不用从本机拷私钥过去**。Windows 笔记本尚未接入(见 §8.6),那条老装法**别照抄**。
+>
+> **双向密钥分工(不共用私钥):**
+> - **手机 → 电脑(方向一)**:手机端自生成密钥,公钥加入电脑 `~/.ssh/authorized_keys`(上表第 2、3 行)。
+> - **电脑 → 手机(方向二,§5)**:电脑用本机 `~/.ssh/id_ed25519`,公钥加入手机 Termux `~/.ssh/authorized_keys`(上表第 1 行)。
 
 ### 3.2 装包
 
@@ -95,6 +104,7 @@ pkexec apt-get install -y openssh-server tmux
 
 > Ubuntu 26.04 走的是 **`ssh.socket` 按需激活**(不是常驻 `ssh.service`)。
 > 改完配置要 `systemctl restart ssh.socket`,单看 `systemctl is-active ssh.service` 会以为是 inactive。
+> 装 `openssh-server` 会一并安装 `openssh-sftp-server`(SFTP 子系统开箱可用,rsync/scp 亦不受 `AllowTcpForwarding no` 影响)。
 
 ### 3.3 sshd 加固(独立片段,不碰主配置)
 
@@ -151,7 +161,7 @@ ufw --force enable
 set -g window-size largest
 ```
 
-服务端兜底,防止手机窄屏把物理机上的布局挤变形(客户端侧另用 `ignore-size`,见 §四)。
+服务端兜底,防止手机窄屏把物理机上的布局挤变形(客户端侧另用 `ignore-size`,见 §4)。
 
 ### 3.7 Tailscale
 
@@ -175,7 +185,7 @@ pkexec tailscale set --operator=archer    # 之后管理免 root
 
 ---
 
-## 四、tmux 只读机制(**原草稿三处错误更正**)
+## 4 tmux 只读机制(**原草稿三处错误更正**)
 
 这一节是本文最重要的部分。原草稿(`8-.md`)写的解锁方式**在 tmux 3.6a 上根本跑不通**,
 逐条实测结果:
@@ -255,7 +265,255 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
 
 ---
 
-## 五、验证(做了什么、看到什么)
+## 5 手机 Termux SSH 服务端配置(电脑 → 手机)
+
+> 本节记录在安卓手机安装 Termux 并启用 `sshd`,使 Ubuntu 能通过 SSH 连接手机(用于 `rsync` 拉取文件、`ffmpeg` 转换与远程维护)。
+> 与 §3 相反方向:§3 是手机/笔记本连电脑(端口 22),本节是电脑连手机(端口 8022)。两个方向密钥独立(见 §3.1)。
+>
+> 实例记录(手机局域网 IP `192.168.31.16`、用户名 `u0_a357`、完整公钥行、m3u8 转码后续流程)见本地文档 `~/code/mgr_phone/0-termux-ssh-setup.md`。
+
+### 5.1 安装 Termux
+
+从 GitHub Releases 下载安装,不使用 Google Play 版本(已停止维护):
+
+```
+https://github.com/termux/termux-app/releases
+```
+
+下载 `termux-app_v0.118.x+github-debug_universal.apk`,允许安装未知来源应用后安装。不要混用 F-Droid 版本,两者签名不同,不能互相覆盖安装。
+
+### 5.2 初始化并安装 OpenSSH
+
+```bash
+pkg update -y && pkg upgrade -y
+pkg install -y openssh
+```
+
+### 5.3 授权手机存储 & Termux 保活
+
+```bash
+termux-setup-storage
+```
+
+弹窗点允许。验证:`ls ~/storage/shared` 能看到 `Download`、`DCIM` 等目录。此后手机文件路径为 `/storage/emulated/0/...` 或 `~/storage/shared/...`。
+
+**应用启动管理**:设置 → 应用 → 应用启动管理 → 找到 Termux → 改为「手动管理」,并打开「后台活动」。
+
+### 5.4 启动 sshd
+
+```bash
+sshd
+```
+
+默认监听 8022 端口。确认进程:`ps -A | grep sshd`。
+
+### 5.5 获取用户名和 IP
+
+```bash
+whoami
+```
+
+输出即 SSH 用户名(本次实例为 `u0_a357`,重装 Termux 可能变化)。
+
+获取 IP 的注意点:`ip addr` 在 Android 上报 `cannot bind netlink socket`(SELinux 不允许普通 App 使用 netlink),改用手机「设置 → WLAN → 当前网络 → IP 地址」,或:
+
+```bash
+pkg install -y net-tools && ifconfig wlan0
+```
+
+> **局域网与 Tailscale 两条路**:手机在路由器上绑定静态 IP 后,家里局域网可用 `<手机局域网 IP>`(本次 `192.168.31.16`);
+> 手机开启 Tailscale 或外出时,局域网地址可能超时,可走 tailnet `<手机 tailnet IP>:8022`(需手机打开 Tailscale,见 [antigravity/remote-control.md](antigravity/remote-control.md) §5.4 已实测可达)。
+> 因此 §5.9 中**不要**写死 `ListenAddress <手机局域网 IP>`。
+
+### 5.6 配置公钥登录
+
+在 Ubuntu 上查看公钥(如果没有公钥需要先 `ssh-keygen -t ed25519` 生成一个):
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+Termux 中执行以下一条命令(把公钥写入 `authorized_keys`):
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo '<电脑公钥,完整一行>' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && wc -l ~/.ssh/authorized_keys
+```
+
+公钥为 Ubuntu `~/.ssh/id_ed25519.pub` 的完整内容(本次实例注释为 `archer@archer-System-Product-Name`;完整公钥行见本地 `mgr_phone/0-termux-ssh-setup.md`)。输出 `1` 即写入成功。
+
+### 5.7 验证连接
+
+Termux 中重启 sshd 并观察日志:
+
+```bash
+pkill sshd
+sshd -d -p 8022
+```
+
+Ubuntu 上连接:
+
+```bash
+ssh -p 8022 <手机用户名>@<手机局域网 IP>
+```
+
+不再提示密码、直接进入 Termux,且手机端日志出现 `Accepted publickey for <手机用户名>` 即成功。
+
+注意:`sshd -d` 为调试模式,每次连接结束后会自动退出,仅用于排障;日常使用不带 `-d`。
+
+完成 §5.8 的别名配置后,可直接用 `ssh phone` 连接。
+
+### 5.8 日常使用
+
+#### 5.8.1 手机端:启动与退出 alias
+
+已写入 Termux 的 `~/.bashrc`:
+
+```bash
+alias sshd-on="sshd; echo 'sshd started'"
+alias sshd-off="pkill sshd || true"
+alias kill-all='history -a; setsid sh -c "termux-wake-unlock; sync; sleep 1; kill -9 -1" >/dev/null 2>&1'
+```
+
+- `sshd-on`:仅启动手机端 `sshd`(电脑反向 SSH 登录手机时用),不叠加唤醒锁。
+- `sshd-off`:仅停止手机端 `sshd`,不影响后台隧道(`pcfiles`/`agyhub`/`remote-ctrl`)与唤醒锁。
+- `sshd-on` / `sshd-off` 命名说明:原 `sshup`/`sshoff` 只管手机端 `sshd` 守护进程,与出站 SSH 隧道(`agyhub`/`pcfiles`)不是一回事,改用 `sshd-*` 明确对象。
+- `kill-all`:彻底退出 Termux(已剥离 `sshd` 与 `termux-wake-lock` 的分离职责之外,自身按"彻底退出"语义包含 `termux-wake-unlock`):
+  - `history -a`:先把当前 shell 内存中的历史追写到历史文件,避免随后的 `SIGKILL` 丢历史;
+  - `setsid sh -c ...`:脱离当前会话/控制终端在独立 session 里执行后续清理,避免清理过程自身被会话退出中断;
+  - `termux-wake-unlock`:释放唤醒锁(彻底退出时一并清理,避免残留);
+  - `sync` + `sleep 1`:写盘并短暂等待后再强杀,降低丢数据风险;
+  - `kill -9 -1`:向当前 UID 下所有 Termux 进程发 `SIGKILL`,彻底退出 Termux(也会终止后台隧道);仅影响 Termux 自身 UID,不影响其他安卓应用(QQ/微信等各自独立 UID)。
+- 唤醒锁:出站隧道 `_tunnel_bg`(§6.1)在每次建立 `pcfiles`/`agyhub`(或 `remote-ctrl` 同时建立两条)前自动执行 `termux-wake-lock`;`kill-all` 彻底退出时会自动 `termux-wake-unlock`;若只想单独释放唤醒锁,手动执行 `termux-wake-unlock`。
+- 已经打开的 Termux 会话需要 `source ~/.bashrc` 才能用;新开会话自动生效。
+
+#### 5.8.2 Ubuntu 端:SSH 别名
+
+写入 `~/.ssh/config`(权限 600):
+
+```
+Host phone
+    HostName <手机局域网 IP>
+    Port 8022
+    User <手机用户名>
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+```
+
+本次实例配置为 `HostName 192.168.31.16`、`User u0_a357`(以 `~/.ssh/config` 实际值为准)。
+
+之后直接 `ssh phone` 即可。手机已在路由器上绑定静态 IP(`<手机局域网 IP>`,本次 `192.168.31.16`),正常情况下无需再改 `HostName`;若路由器重置或手机换了网络,需同步修改此处及本文其他出现地址的地方。
+
+> 外出或手机开启 Tailscale 时,可直连 `<手机 tailnet IP>` 的 8022 端口(如另建 `Host phone-ts` 别名指向该地址),见 §5.5。
+
+### 5.9 SSH 加固(仅公钥登录)
+
+主配置 `$PREFIX/etc/ssh/sshd_config` 首行已有 `Include .../sshd_config.d/*.conf`,因此加固配置写在独立文件里,便于维护和回滚:
+
+`$PREFIX/etc/ssh/sshd_config.d/99-hardening.conf`
+
+```
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PermitRootLogin no
+PermitEmptyPasswords no
+AllowUsers u0_a357
+MaxAuthTries 3
+LoginGraceTime 30
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding no
+PermitTunnel no
+```
+
+> `AllowUsers` 填手机实际用户名(本次实例为 `u0_a357`,与 `whoami` 一致;重装 Termux 后需同步替换)。
+
+写入后校验并重启(在手机本地 Termux 执行,避免在 SSH 会话里执行 `pkill sshd` 把自己踢掉):
+
+```bash
+sshd -t && pkill sshd; sshd
+```
+
+Ubuntu 侧验证:
+
+```bash
+ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password -p 8022 <手机用户名>@<手机局域网 IP> true
+# 预期:Permission denied (publickey).
+```
+
+`ssh -vv` 中应只看到 `Authentications that can continue: publickey`,说明密码入口已关闭。
+
+说明:
+
+- `AllowUsers <手机用户名>` 与 Termux 用户名绑定。
+- 监听地址目前仍是 `0.0.0.0:8022` 和 `[::]:8022`。Android 无 root 无法用防火墙收紧;手机已在路由器绑定静态 IP(`<手机局域网 IP>`)。
+- **不要写死 `ListenAddress <手机局域网 IP>`**:虽可进一步收窄纯局域网暴露面,但会同时挡掉经 Tailscale `<手机 tailnet IP>:8022` 的访问(见 §5.5),且路由器重置或手机换网络时 sshd 会启动失败、需同步修改。只有完全不用 Tailscale、仅纯局域网访问时才考虑设置。
+- `AllowTcpForwarding no` 不影响 rsync/scp/sftp;将来需要 `ssh -L` 端口转发时再改回 yes。
+- 回滚:删除 `99-hardening.conf` 后重启 sshd 即可恢复默认。
+
+### 5.10 常见问题
+
+| 现象 | 原因与处理 |
+|---|---|
+| `cannot bind netlink socket` | Android SELinux 限制,属正常现象;改用手机设置或 `net-tools`/Termux:API 查 IP |
+| `Connection timed out` | 手机与电脑不在同一网段;手机开了 VPN(或开 Tailscale 后局域网 IP 不可达,改走 `<手机 tailnet IP>:8022`);息屏后 Termux 被系统杀掉 |
+| `Permission denied`(密码) | 密码未成功设置或输入错误;本次已改用公钥认证 |
+| `sshd -d` 连接一次后就退出 | 调试模式的正常行为,日常用普通 `sshd` |
+| 息屏后 SSH 断开 | Termux 未加入 Doze 白名单,HONOR 省电策略会挂起 wakelock 并断网。需在系统设置中「忽略电池优化」、允许 Termux 后台活动、WLAN 休眠时保持连接;用 `dumpsys deviceidle whitelist \| grep termux` 验证 |
+
+安全提示:sshd 仅用于局域网 / Tailscale,不要在路由器上把 8022 端口映射到公网。
+
+---
+
+## 6 电脑文件只读共享给手机(rclone + SSH 隧道)
+
+需求:手机随时按需阅读电脑 `~/code` 下的文档,不把整个目录同步/拷贝到手机(不占手机存储),且共享通道本身只读;需要修改文档时走手机端 `agyhub` 网页工作台操控电脑上的 Antigravity(见 [antigravity/remote-control.md](antigravity/remote-control.md)),两条通道职责分离。
+
+### 6.1 方案与取舍
+
+- 电脑端:`rclone serve http --addr 127.0.0.1:8080 --read-only --dir-cache-time 1s "$HOME/code"`,由 `~/.local/bin/pc-share` 管理(tmux 会话 `pc-share`,日志 `/tmp/pc-share-8080.log`),已加入 `~/.local/bin/autostart-dev-apps.sh` 登录自启与 `~/.archer.bashrc` 的 `pc-share` 别名。
+- 手机端:Termux `~/.bashrc` 定义 `_tunnel_bg` 函数与 `alias pcfiles="_tunnel_bg pcfiles 8080"`(与 `agyhub` 共用同一后台隧道机制,复用已有 `termux-cc-magic5` 密钥):
+
+```bash
+# 核心做法(实际实现以手机 ~/.bashrc 为准):
+# 0) 先执行 termux-wake-lock（不启动 sshd，避免息屏后 Termux 被回收）;
+# 1) 若 ~/.ssh/cm-pcfiles 控制套接字存在，先 ssh -S ... -O exit 关闭旧隧道并删除套接字;
+# 2) 兜底清理仍占用 -L 8080:127.0.0.1:8080 的残留 ssh 进程;
+# 3) ssh -fN -M -S ~/.ssh/cm-pcfiles -o ExitOnForwardFailure=yes -L 8080:127.0.0.1:8080 archer@<本机 tailnet IP>
+#    (认证后转后台、立即返回提示符，不占用当前终端)
+```
+
+- **为什么只绑定 `127.0.0.1`**:Web 服务本身不直接暴露在局域网或 tailnet,只有经 SSH 公钥认证建立隧道后才能访问;`ufw` 不需要为 8080 开放任何入站规则。
+- **为什么选 `rclone`**:系统源提供 `rclone 1.60.1`,支持目录浏览与 `Range` 分段请求(手机浏览器可拖进度条);`--read-only` 拒绝写入(实测 `PUT` 返回 `405 Method Not Allowed` 且不落盘);本机 Python 3.14 的 `http.server` 不支持 `Range`。`--dir-cache-time 1s` 让目录缓存快速反映新增/删除文件。
+- **为何不选其他方案**:Syncthing/rsync 会把文件同步到手机占存储;Samba 需额外服务与 445 端口,跨 Tailscale 不易发现;SSHFS 在 Android 非 root 环境不可用。
+- **修改文档的途径**:共享通道只读;在手机端 `agyhub` 浏览器里让 Antigravity 修改电脑上的文件,改的仍是电脑原文件,无需回传。当前 `agy-hub` 仅以 `--add-dir "$HOME/software/config-anti-gravity"` 启动,其他目录按对话已有工作区或目录切换处理;工作区外写入仍走现有的 `nonWorkspaceFileAccessPolicy=ASK` 确认(见 [antigravity/migration.md](antigravity/migration.md) §3.8.2)。
+
+### 6.2 安装与配置
+
+```bash
+pkexec apt-get install -y rclone
+```
+
+| 项 | 落点 / 内容 |
+|---|---|
+| 电脑启动脚本 | `~/.local/bin/pc-share`(包装 `rclone serve http`;支持 `start\|status\|restart\|stop`,默认 `start`,幂等) |
+| 开机自启 | `~/.local/bin/autostart-dev-apps.sh` 登录后调用 `pc-share` |
+| 电脑别名 | `~/.archer.bashrc` 中 `alias pc-share='/home/archer/.local/bin/pc-share'` |
+| 手机别名 | Termux `~/.bashrc` 定义 `_tunnel_bg` 函数与 `alias pcfiles="_tunnel_bg pcfiles 8080"`:先叠加 `termux-wake-lock`(不启动 `sshd`),再后台 `ssh -fN -M -S ~/.ssh/cm-pcfiles -L 8080:127.0.0.1:8080`;重复执行会先清理旧隧道再重建(改前备份 `~/.bashrc.bak.<时间戳>`);另含 `remote-ctrl`(薄壳 `agyhub && pcfiles`,一键建立两条隧道)、`pingpc`(打印电脑 tailnet IP 并 ping 3 次,连通绿色提示)、`kill-all`(彻底退出 Termux)、`sshd-on`/`sshd-off`(启停手机端 `sshd`)与分隔别名 `aa`/`ka`/`pa`/`pd`/`pr`/`sa`/`st`(值均为 `echo` 后接 30 个 `-`) |
+
+### 6.3 日常使用
+
+1. 电脑端正常情况下已随登录自启,无需操作;手动检查或重启:`pc-share status` / `pc-share restart`。
+2. 手机端打开 Tailscale,在 Termux 输入 `rem` + Tab 补全为 `remote-ctrl` 回车即可一键同时建立两条隧道(`agyhub` 4400 + `pcfiles` 8080);也可按需分别执行 `pcfiles` 或 `agyhub`。命令立即返回、隧道在后台运行并自动叠加 `termux-wake-lock`(不启动 `sshd`),不占用终端;重复执行会先清理对应旧隧道再重建(两条隧道分属不同控制套接字,可同时运行)。
+3. **审阅(8080)**:手机浏览器(实测 Firefox + Markdown Viewer 插件)打开 `http://127.0.0.1:8080`,按需阅读渲染后的 Markdown 文档,不占手机存储。
+4. **修改(4400)**:另一个浏览器窗口/标签页打开 `http://127.0.0.1:4400`,在 `agy --hub` 工作台让 Antigravity 修改电脑文件;改完后刷新 `http://127.0.0.1:8080` 即可看到新内容(`--dir-cache-time 1s`)。分工:**4400 负责改,8080 负责审阅**。
+5. 连通性检查:Termux 执行 `pingpc` 会打印电脑 tailnet IP 并 ping 3 次,连通时绿色提示 `Connection good! PC is reachable.`。
+
+---
+
+## 7 验证(做了什么、看到什么)
 
 | 检查 | 结果 |
 |---|---|
@@ -271,6 +529,10 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
 | **真机接入(Android,经局域网)** | ✅ 同一台手机在家为 `192.168.31.14`(与上面**同一把密钥**,故可判定同一设备),`auth.log` 记到 10-15 01:28 / 03:31 / 03:37 / 03:39 / 03:42 / 19:24:15 成功登录,走的是直连 `192.168.31.205` |
 | tmux 会话抗 SSH 断开 | ✅ 一条 SSH 里建的会话,该连接断开后,新开 SSH 仍能看到,内部 `bash` 进程活着 |
 | Tailscale | ✅ `BackendState: Running`,`<本机 tailnet IP>`;手机 `cc-magic5` 已在同一 tailnet,**且已实测接入** |
+| **电脑 → 手机(局域网)** | ✅ `ssh -p 8022 <手机用户名>@<手机局域网 IP>` 免密进入 Termux(手机日志 `Accepted publickey`);配置 `Host phone` 后 `ssh phone` 直接连接 |
+| **电脑 → 手机(tailnet)** | ✅ 手机 `<手机 tailnet IP>:8022` 可达,电脑用 `~/.ssh/id_ed25519` 可登录手机 Termux(2026-12-28 实测,见 [antigravity/remote-control.md](antigravity/remote-control.md) §5.4) |
+| **电脑只读共享(本机)** | ✅ `http://127.0.0.1:8080/` 返回 `200` 与目录列表;读取 `mgr_phone/0-termux-ssh-setup.md` 返回 `200`(`text/markdown`),`Range: bytes=0-19` 返回 `206 Partial Content`;`PUT /__test_write.txt` 返回 `405 Method Not Allowed` 且文件未创建 |
+| **电脑只读共享(手机端隧道)** | ✅ 手机 Termux 执行 `pcfiles` 后当前终端立即返回(实测耗时约 0.3–0.4 秒),后台 `ssh -fN -M -S ~/.ssh/cm-pcfiles` 保持运行;在手机侧请求 `http://127.0.0.1:8080/` 与文档均返回 `200`,`PUT` 返回 `405`;连续执行两次 `pcfiles` 确认旧进程被清理、仅保留新 PID 且服务仍 `200`;`agyhub` 同样验证旧 PID 被替换、`http://127.0.0.1:4400/` 返回 `200`,两者可并行 |
 
 > ⚠️ **源 IP 别读错了**(2026-10-15 澄清):**源 IP 反映的是"客户端拨了本机的哪个地址",不是"它在哪个物理网络"。**
 > 手机连 `<本机 tailnet IP>` 时,无论脚下是 4G 还是家里 WiFi,sshd 看到的都是它的 **tailnet IP `<手机 tailnet IP>`**。
@@ -283,7 +545,7 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
 
 ---
 
-## 六、坑与已知事项
+## 8 坑与已知事项
 
 1. **Tailscale 依赖 FlClash 在跑。** tailscaled 会自动读 GNOME 的 manual 代理
    (`tshttpproxy: using proxy "http://127.0.0.1:7890"`)。
@@ -292,7 +554,7 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
 
 2. **打洞失败会走圣弗朗西斯科(175ms)。** 香港节点实测更慢(238ms)。
    直连时延迟正常,中继时交互会有明显顿感。**手机真机接入已跑通,但走的是直连还是中继未回溯到**
-   (重启清了统计)—— 判法见 §五表下的注。
+   (重启清了统计)—— 判法见 §7 表下的注。
 
 3. **挂 ufw 后 `wsdd` 会被挡**(UDP 3702,gvfs 的网络共享发现 → Nautilus 里浏览局域网 Windows 共享)。
    **已决定暂不处理** —— 真遇到"看不到共享"再排查。
@@ -306,7 +568,7 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
    ⚠️ 但**没有真的注销一次去验**。要是哪天发现会话没了,记着这条不是"已经验过"。
    (机制依据:`systemctl show user@1000.service` 的 `ActiveEnterTimestamp` 是**开机时刻**,见 [99-TODO.md](99-TODO.md) §二。)
 
-5. **`ufw status` 和 `systemctl is-active ufw` 会打架。** 见 §三.5 —— 判断防火墙真伪看前者。
+5. **`ufw status` 和 `systemctl is-active ufw` 会打架。** 见 §3.5 —— 判断防火墙真伪看前者。
 
 6. **手机端已接入并实测**(`cc-magic5`,Android;tailnet 里是 `<手机 tailnet IP>`,在家局域网里是 `192.168.31.14`)。
    装法:Google Play **装不上**,去 **GitHub 侧载 APK** → 登录同一账号;密钥用**手机 SSH 客户端自己生成的**
@@ -326,12 +588,16 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
 
 8. **本文档的源起草稿 `8-.md`(与 `Untitled.md` 内容相同)已删除**,编号按 [README.md](README.md) 的规矩定。
 
+9. **手机端 `sshd` 与出站隧道（`agyhub`/`pcfiles`）的方向区分**:`pcfiles`、`agyhub`(以及合并别名 `remote-ctrl`)都是手机作 SSH **客户端**主动连接电脑（电脑作服务端），不依赖手机端 `sshd`，因此日常不需要 `sshd-on`；仅当需要电脑反向登录手机维护时才启动手机 `sshd`（§5）。为避免息屏后 Termux 被回收，手机 `_tunnel_bg` 已在每次建立隧道前自动叠加 `termux-wake-lock`（不启动 `sshd`）；如需手动释放唤醒锁，使用 `termux-wake-unlock`。两端 SSH 服务端(电脑 22 / 手机 8022)独立运行。
+
+10. **只读共享服务与手机隧道**:本机 `rclone` 为 Ubuntu 源 `1.60.1+dfsg-4ubuntu3.2`;`pc-share` 用 `--dir-cache-time 1s` 让新增文档 1 秒内可见。手机 `pcfiles`/`agyhub` 均为 `ssh -fN -M -S` 后台隧道,执行后不占用终端;若手机 `http://127.0.0.1:8080` 打不开,先查电脑 `pc-share status`,再在手机 Termux 用 `ps -eo pid,args | grep ssh` 确认后台隧道仍在(必要时重跑一次 `pcfiles` 重建)。`pcfiles` 与 `agyhub` 使用独立控制套接字(`~/.ssh/cm-pcfiles`、`~/.ssh/cm-agyhub`),可同时运行。若未来 `rclone` 想保住配置升级,优先继续用系统源,不额外引入第三方源。
+
 ---
 
-## 七、日常工作流
+## 9 日常工作流
 
-> **命令只有 §4.3 那 5 条。这里只讲"什么时候用哪条"。**
-> 地址:在家走局域网 `192.168.31.205`,外出走 tailnet `<本机 tailnet IP>`。
+> **电脑端 tmux 命令只有 §4.3 那 5 条。这里只讲"什么时候用哪条"。**
+> 地址:在家走局域网(电脑 `192.168.31.205`,手机 `<手机局域网 IP>` / 本次 `192.168.31.16`),外出走 tailnet(电脑 `<本机 tailnet IP>`,手机 `<手机 tailnet IP>`)。
 
 | 场景 | 敲什么 |
 |---|---|
@@ -343,9 +609,13 @@ tmux kill-session -t work                        # 拆台(唯一不可逆,慎用
 
 **接不上时先看一眼**:`tmux ls` —— 分清是"名字打错了"还是"会话真没了"。
 
+**电脑 → 手机取文件/维护**:在家 `ssh phone`(局域网 `192.168.31.16:8022`);外出或手机开启 Tailscale 时 `ssh -p 8022 <手机用户名>@<手机 tailnet IP>`(或另配 `Host phone-ts` 别名)。进入 Termux 后可直接 `rsync`/`tar`/文件操作,配置见 §5。
+
+**手机按需访问电脑**:Termux 输入 `rem` + Tab 补全 `remote-ctrl` 一键建立两条隧道;**4400 负责改,8080 负责审阅**——4400(`agy --hub` 工作台)用于让 Antigravity 改文档;8080 用浏览器(实测 Firefox + Markdown Viewer)只读渲染审阅,不占手机存储。也可按需单独执行 `pcfiles` 或 `agyhub`,配置见 §6。
+
 ---
 
-## 八、回滚
+## 10 回滚
 
 ```bash
 # 1. 防火墙:回到"装了但没开"的原状
@@ -372,3 +642,14 @@ pkexec apt-get remove --purge tmux                    # ~/.tmux.conf 留着无�
 rm ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
 # ~/.ssh/authorized_keys 里对应那一行也要删
 ```
+
+**手机端(§5)回滚**:
+
+- 仅撤加固:在手机本地 Termux 删除 `$PREFIX/etc/ssh/sshd_config.d/99-hardening.conf`,执行 `pkill sshd; sshd`(或 `sshd-on`)。
+- 彻底停用:`kill-all` 一键保存历史、释放唤醒锁、`sync` 并结束当前 UID 下全部 Termux 进程;或直接卸载 Termux 应用。
+
+**只读共享(§6)回滚**:
+
+- 停止服务:`pc-share stop`;并从 `~/.local/bin/autostart-dev-apps.sh`、`~/.archer.bashrc` 移除 `pc-share` 相关行(若不用可删除 `~/.local/bin/pc-share`)。
+- 手机端删除 Termux `~/.bashrc` 中的 `pcfiles` 别名。
+- 不再需要 `rclone`: `pkexec apt-get remove --purge rclone`。

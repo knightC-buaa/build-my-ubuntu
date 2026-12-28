@@ -1,0 +1,97 @@
+#!/bin/sh
+# 管理电脑端只读文件共享（rclone serve http），供手机经 SSH 隧道按需阅读 ~/code。
+#
+# 用法：
+#   pc-share          # 启动（已在运行则直接返回）
+#   pc-share status   # 查看状态与最近日志
+#   pc-share restart  # 重启服务
+#   pc-share stop     # 停止服务
+#
+# 行为：
+#   1. 仅监听 127.0.0.1:8080（不直接绑定局域网或 tailnet），只读模式；
+#   2. 共享根目录默认 ~/code（可用 PC_SHARE_ROOT 覆盖）；
+#   3. 在 tmux 会话 pc-share 中后台运行，日志 /tmp/pc-share-8080.log；
+#   4. 手机在 Termux 执行 pcfiles 建立 SSH 隧道后，浏览器访问 http://127.0.0.1:8080。
+#
+# 背景与用法见 ~/build-my-ubuntu/09-remote-access.md。
+
+set -eu
+
+PORT="${PC_SHARE_PORT:-8080}"
+SESSION="${PC_SHARE_SESSION:-pc-share}"
+LOG_FILE="${PC_SHARE_LOG:-/tmp/pc-share-${PORT}.log}"
+ROOT="${PC_SHARE_ROOT:-$HOME/code}"
+ADDR="127.0.0.1:${PORT}"
+
+listener_pids() {
+    ss -ltnp 2>/dev/null | awk -v p=":${PORT}" '$4 ~ p"$" && match($0, /pid=[0-9]+/) {
+        print substr($0, RSTART + 4, RLENGTH - 4)
+    }' | sort -u
+}
+
+is_running() {
+    [ -n "$(listener_pids)" ]
+}
+
+stop_server() {
+    tmux kill-session -t "$SESSION" 2>/dev/null || true
+    for sig in TERM KILL; do
+        pids=$(listener_pids)
+        [ -z "$pids" ] && break
+        # shellcheck disable=SC2086
+        kill -"$sig" $pids 2>/dev/null || true
+        sleep 0.5
+    done
+}
+
+start_server() {
+    if is_running; then
+        echo "pc-share 已在运行: http://${ADDR} (只读, 根目录: ${ROOT})"
+        return 0
+    fi
+    if [ ! -d "$ROOT" ]; then
+        echo "错误: 共享根目录不存在: ${ROOT}" >&2
+        return 1
+    fi
+    rm -f "$LOG_FILE"
+    tmux new-session -d -s "$SESSION" \
+        "rclone serve http --addr \"$ADDR\" --read-only --dir-cache-time 1s \"$ROOT\" 2>&1 | tee \"$LOG_FILE\""
+
+    i=0
+    while [ "$i" -lt 20 ]; do
+        is_running && break
+        sleep 0.25
+        i=$((i + 1))
+    done
+    if is_running; then
+        echo "pc-share 已启动: http://${ADDR} (只读, 根目录: ${ROOT})"
+        echo "手机端先执行 pcfiles 建立 SSH 隧道，再在浏览器打开 http://127.0.0.1:${PORT}"
+    else
+        echo "pc-share 启动失败，日志如下：" >&2
+        cat "$LOG_FILE" >&2 2>/dev/null || true
+        return 1
+    fi
+}
+
+show_status() {
+    if is_running; then
+        echo "pc-share 运行中: http://${ADDR} (PID: $(listener_pids | tr '\n' ' '))"
+    else
+        echo "pc-share 未运行"
+    fi
+    if [ -f "$LOG_FILE" ]; then
+        echo "--- ${LOG_FILE} (最近 10 行) ---"
+        tail -n 10 "$LOG_FILE"
+    fi
+}
+
+case "${1:-start}" in
+    start)   start_server ;;
+    stop)    stop_server && echo "pc-share 已停止" ;;
+    restart) stop_server && start_server ;;
+    status)  show_status ;;
+    *)
+        echo "用法: $0 [start|stop|restart|status]" >&2
+        exit 2
+        ;;
+esac

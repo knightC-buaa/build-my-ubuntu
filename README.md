@@ -42,7 +42,7 @@ cd build-my-ubuntu
 | [03-bash-config.md](03-bash-config.md) | bash 配置从 Windows 迁移**记录** | **`~/.archer.bashrc`** 的位置与逐段取舍 |
 | [04-ubuntu-settings.md](04-ubuntu-settings.md) | 日常使用设置 | **电源/休眠、终端按键、开机自启、键盘 F 行与 `Fn` 层、风扇(存档)** |
 | [05-vscode-settings.md](05-vscode-settings.md) | VS Code:迁移 + 后续全部配置**记录** | **`~/.config/Code`、`~/.continue`、`use-*` 补全切换:来源、逐项适配、快捷键、AI 补全开关** |
-| [09-remote-access.md](09-remote-access.md) | 远程接入配置记录 | **Tailscale + tmux 只读围观:选型、安装、只读机制、回滚** |
+| [09-remote-access.md](09-remote-access.md) | 双向远程接入配置记录 | **手机/笔记本→电脑(Tailscale + OpenSSH + tmux 只读围观)、电脑→手机(Termux SSH/公钥/保活/加固)与电脑文件只读共享给手机(rclone + SSH 隧道):选型、安装、机制、回滚** |
 | [11-voice-input.md](11-voice-input.md) | 当前输入法:rime ⇄ 微信拼音 | **`input-switch` 一键切换、万象语法模型、跟 main 记录、vtype-linux 安装注意、个性化配置** |
 | [12-other-agent.md](12-other-agent.md) | 其他 AI Agent 配置原则 | **跨工具配置原则、SSOT 引用索引**（Antigravity 专项文档见 `antigravity/README.md`） |
 | [antigravity/README.md](antigravity/README.md) | Antigravity 专项文档总览 | **迁移记录、双模式模型网关、远程控制文档地图与常用入口** |

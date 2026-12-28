@@ -22,8 +22,11 @@ agy conversations list               # 列出统一目录 ~/.gemini/antigravity/
 1. 手机打开 Tailscale；在 Termux 中执行（仅用于建立 SSH 隧道，不用于对话）：
 
 ```bash
-agyhub    # 等价于 ssh -N -L 4400:127.0.0.1:4400 archer@<本机 tailnet IP>
+agyhub        # 后台建立 4400 SSH 隧道；重复执行会先清理旧隧道再重建，不占用当前终端
+remote-ctrl   # 一键同时建立 agyhub(4400) 与 pcfiles(8080) 两条隧道（薄壳：agyhub && pcfiles）
 ```
+
+> 手机 `~/.bashrc` 里通过 `_tunnel_bg` 函数实现：先执行 `termux-wake-lock`（不启动 `sshd`），再 `ssh -fN -M -S ~/.ssh/cm-agyhub -L 4400:127.0.0.1:4400 archer@<本机 tailnet IP>`，认证后转入后台，执行后立即返回提示符。
 
 2. 手机浏览器打开电脑端 `agy-hub` 输出的完整链接（`http://127.0.0.1:4400/#t=<token>`）；本次 Hub 运行期间首次打开后，后续可直接访问 `http://127.0.0.1:4400`。
 
@@ -113,10 +116,10 @@ tmux new-session -d -s agy-hub '/home/archer/.local/bin/agy --hub --hub-port 440
 
 ```bash
 pkg install openssh
-ssh -L 4400:127.0.0.1:4400 archer@<本机 tailnet IP>
+ssh -fN -M -S ~/.ssh/cm-agyhub -o ExitOnForwardFailure=yes -L 4400:127.0.0.1:4400 archer@<本机 tailnet IP>
 ```
 
-3. 保持该 SSH 会话不退出；手机本地的 `127.0.0.1:4400` 会转发到电脑的 `127.0.0.1:4400`。手机 `~/.bashrc` 已配置别名 `agyhub`，日常直接执行 `agyhub` 即可。
+3. 上述命令认证成功后转后台，**不再占用 Termux 终端**；手机本地的 `127.0.0.1:4400` 会转发到电脑的 `127.0.0.1:4400`。手机 `~/.bashrc` 已配置 `agyhub`，日常直接执行即可：它会先通过控制套接字 `~/.ssh/cm-agyhub` 关闭旧 `agyhub` 隧道，并兜底清理占用 4400 端口的残留 `ssh -L` 进程，再后台重建（重复执行幂等）。两个独立控制套接字可同时运行 `agyhub` 与 `pcfiles`；一条命令同时建立两者用 `remote-ctrl`。
 4. **两端端口必须一致**：如果电脑端改为 `--hub-port 4401`，手机端也必须写 `ssh -L 4401:127.0.0.1:4401 ...`，否则 Hub 的 `Origin` 校验会返回 `403 Forbidden Origin`。
 
 ### 5.3 手机浏览器访问工作台
@@ -140,9 +143,9 @@ http://127.0.0.1:4400/#t=<token>
 | 开机自启 | 已加入 | `~/.local/bin/autostart-dev-apps.sh` 登录后自动调用 `agy-hub` 启动一次 Hub；新 token 仍从 `/tmp/agy-hub-4400.log` 读取。 |
 | 会话目录 | 已统一 | 包装脚本默认注入 `--app_data_dir=antigravity`，Hub 可列出统一目录下全部会话（当前 `13` 个，含 IDE 原有 4 个、CLI 原有 8 个与后续新增的 LeetCode 会话）。 |
 | Tailscale | 已连通 | 电脑 `archer-ubuntu`（`<本机 tailnet IP>`）与手机 `cc-magic5`（`<手机 tailnet IP>`）在线，直连可 ping 通。 |
-| 手机 SSH 服务 | Termux `sshd` 正常 | 手机 `<手机 tailnet IP>:8022` 可达，Termux 已安装 OpenSSH；电脑用 `~/.ssh/id_ed25519` 可登录手机 Termux，用于远程维护。 |
+| 手机 SSH 服务 | Termux `sshd` 正常 | 手机 `<手机 tailnet IP>:8022` 可达，Termux 已安装 OpenSSH；电脑用 `~/.ssh/id_ed25519` 可登录手机 Termux，用于远程维护。Termux SSH 服务端安装、启停别名（`sshd-on` 仅启动 `sshd`；`sshd-off` 仅停止 `sshd`；彻底退出用 `kill-all`）与加固见 [../09-remote-access.md](../09-remote-access.md) §5。 |
 | 手机密钥 | 已授权 | Termux 新生成的 `termux-cc-magic5`（`SHA256:S2yuMdocreTBZFO3WD51Ns5BFfDoVLxIwWRRjjB3unQ`）已加入电脑 `~/.ssh/authorized_keys`。 |
-| 手机别名 | 已写入 | 手机 Termux `~/.bashrc` 新增 `alias agyhub="ssh -N -L 4400:127.0.0.1:4400 archer@<本机 tailnet IP>"`（原文件备份 `~/.bashrc.bak.20261228-005737`）；旧 Termius 公钥（`SHA256:BksiGU5a...`）仍保留在电脑 `authorized_keys`。 |
+| 手机别名 | 已写入 | 手机 Termux `~/.bashrc` 定义 `_tunnel_bg` 函数与 `alias agyhub="_tunnel_bg agyhub 4400"`：每次执行先叠加 `termux-wake-lock`（不启动 `sshd`），再用 `ssh -fN -M -S ~/.ssh/cm-agyhub -L 4400:127.0.0.1:4400` 在后台建立隧道、不占用终端；重复执行会先清理旧控制套接字与同端口残留 `ssh -L` 进程再重建（2026-12-28 由前台 `ssh -N -L` 升级；原文件备份 `~/.bashrc.bak.<时间戳>`）；旧 Termius 公钥（`SHA256:BksiGU5a...`）仍保留在电脑 `authorized_keys`。 |
 | 端口转发 | 已验证 | 手机 Termux → 电脑 SSH 公钥认证成功，手机本地 `127.0.0.1:4400` 经隧道访问电脑 Hub 返回 HTTP `200`。 |
 | Termius 方案 | 已放弃 | Termius 安卓版端口转发需 Pro；其新生成的密钥不在电脑 `authorized_keys` 中；App 私有目录 `/data/data/com.server.auditor.ssh.client` 无法从 Termux 读取。当前改用 Termux + `agyhub` 别名。 |
 | 手机访问 URL | 已确认 | `http://127.0.0.1:4400/#t=<token>` 中的 token 随 Hub 重启变化；本次 Hub 运行期间打开一次后可在同一浏览器仅访问 `http://127.0.0.1:4400`。 |
@@ -164,7 +167,7 @@ tail -n 10 /tmp/agy-hub-4400.log
 agy-hub   # 需要刷新最新数据或重新生成链接时执行
 ```
 
-2. 手机确认 Tailscale 已连接；打开 Termux 执行 `agyhub` 重新建立 `4400` 隧道（旧隧道会因电脑重启断开；该别名保存在手机 `~/.bashrc`）。如手机也重启过，先在 Termux 执行 `sshup` 启动 `sshd` 与唤醒锁。
+2. 手机确认 Tailscale 已连接；打开 Termux 执行 `agyhub`（或 `remote-ctrl` 同时建立文件共享隧道）重新建立 `4400` 隧道（后台运行、立即返回，并自动执行 `termux-wake-lock`；旧隧道会因电脑重启断开，重复执行会先清理旧隧道再重建；该别名保存在手机 `~/.bashrc`）。此方向手机只是 SSH **客户端**，**不需要**在手机启动 `sshd`（即不需要 `sshd-on` 里的 `sshd`）；`sshd-on` 仅在还需要电脑反向 SSH 登录手机时使用（见 [../09-remote-access.md](../09-remote-access.md) §5）。
 3. 手机浏览器打开第 1 步得到的完整 URL；本次 Hub 运行期间首次打开后，后续可直接访问 `http://127.0.0.1:4400`。
 4. 验证：电脑执行 `agy conversations list` 应列出统一目录 `~/.gemini/antigravity/` 下的会话；`antigravity-mode status` 应显示 `mode: gateway (local router)` 且 `local router: reachable`。
 
