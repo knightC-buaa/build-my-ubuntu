@@ -307,6 +307,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-28 | 进一步定位手机端 Hub 切回 `config-anti-gravity` 仍看旧内容：独立 Hub 进程在内存中缓存已加载对话 trajectory，不随外部 IDE 写入失效；关闭/切换对话与刷新网页无效，重启 Hub 后确认页面已显示最新对话内容 | [remote-control.md](remote-control.md) 第 5.6 节 | 重启 Hub（PID 243439）后渲染校验包含最新对话与 3cd2a07 等内容 |
 | 2026-12-28 | 远程控制收口：新增 `~/.local/bin/agy-hub`（默认重启 4400 Hub 并打印访问链接），`~/.archer.bashrc` 别名改用该脚本，`autostart-dev-apps.sh` 登录自启时调用；重构 `remote-control.md`（置顶日常命令与串行机制，删除 Termux CLI 对话方案） | `~/.local/bin/agy-hub`、`~/.local/bin/autostart-dev-apps.sh`、`~/.archer.bashrc`、`dotfiles/MAPPING.md`、`dotfiles/{user-local/bin/agy-hub,user-local/bin/autostart-dev-apps.sh,user-home/.archer.bashrc}`、[remote-control.md](remote-control.md)、[README.md](README.md) | `sh -n`/`bash -n` 通过；执行 `agy-hub` 重启成功并输出新链接；同步 dotfiles 45 项一致 |
 | 2026-12-28 | 清理 8 个调试残留会话（7 个 `/tmp` CLI 冒烟测试 + 1 个失败 browser 子代理），保留 5 个有效会话；在迁移文档第 3.7 节补充「CLI 会话在 IDE 中通过 `Ctrl+Shift+A` 搜索关键字续接并进入列表」的使用说明 | [migration.md](migration.md) 第 3.7 节、`~/.agents/backups/20261228-0731-conversation-clean/` | `agy conversations list` 显示 5 个会话；`2a88f812` 已在 IDE 续接并出现在列表 |
+| 2026-12-28 | 解决 Markdown 工作树 diff 无左右联动、无法跳转 diff：在 Antigravity IDE 与 VS Code 的 `workbench.editorAssociations` 均新增 `"git:/**/*.md": "default"`，使 Git `git:` URI 侧解析为默认文本编辑器、回退标准文本 diff 编辑器（保留普通 `*.md` 默认 Markdown Preview） | `~/.config/Antigravity IDE/User/settings.json`、`~/.config/Code/User/settings.json`、dotfiles 两份 settings、`99-TODO.md` | 两份设置 JSONC 解析通过；`check-ide-settings.py` 无新增共享键漂移 |
 
 ## 8 迁移方案与决策记录（历史）
 

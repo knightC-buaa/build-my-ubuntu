@@ -10,7 +10,7 @@
 | # | 事项 | 说明 |
 |---|---|---|
 | 1 | ~~GitHub/Gitee 双远端自动镜像~~（2026-12-08 已实现） | `origin` 配置 gitee + GitHub 两个 pushurl，一条 `git push` 双端同步。细节见 §三 |
-| 2 | Antigravity IDE 的 Markdown 工作树 diff 界面缺少左右联动与 diff 跳转 | 2026-12-28 发现：Markdown 文件的 Working Tree（工作树）diff 视图无法左右同步滚动，也无法从一处 diff 跳转到下一处 diff；待确认是否有设置项/快捷键，或改用其他方式审阅 |
+| 2 | ~~Antigravity IDE 的 Markdown 工作树 diff 界面缺少左右联动与 diff 跳转~~（2026-12-28 已解决） | 根因：`workbench.editorAssociations` 的 `*.md` 映射到 `vscode.markdown.preview.editor`，导致 Git 工作树 diff 用了自定义编辑器 diff（无滚动联动、无 diff 跳转）。修复：在 `~/.config/Antigravity IDE/User/settings.json` 与 `~/.config/Code/User/settings.json` 的 `workbench.editorAssociations` 新增 `"git:/**/*.md": "default"`，使 `git:` 侧回退标准文本 diff 编辑器（保留普通 `.md` 默认预览）。详见 [antigravity/migration.md](antigravity/migration.md) 第 7 节 |
 
 
 

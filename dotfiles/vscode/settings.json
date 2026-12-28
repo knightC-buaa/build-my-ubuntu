@@ -171,6 +171,7 @@
     "*.copilotmd": "vscode.markdown.preview.editor",
     "{hexdiff}:/**/*": "hexEditor.hexedit",
     "{hexdiff}:/**/*.*": "hexEditor.hexedit",
+    "git:/**/*.md": "default",
     "*.md": "vscode.markdown.preview.editor"
   },
   "explorer.confirmDragAndDrop": false,
