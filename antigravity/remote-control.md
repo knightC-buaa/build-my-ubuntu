@@ -100,7 +100,7 @@ fuser -k 4400/tcp 2>/dev/null || true
 tmux new-session -d -s agy-hub '/home/archer/.local/bin/agy --hub --hub-port 4400 --add-dir /home/archer/software/config-anti-gravity 2>&1 | tee /tmp/agy-hub-4400.log'
 ```
 
-1. 务必使用 `~/.local/bin/agy` 包装脚本启动：它会注入本地网关 Token、默认传入 `--app_data_dir=antigravity` 使 Hub 与 IDE 共用 `~/.gemini/antigravity/` 会话历史，并默认导出 `AGY_CLI_AUTO_COMPACT_OVERRIDE=588000`（详见 [migration.md](migration.md) 第 3.6/3.7 节与 `~/.local/bin/agy`）。
+1. 务必使用 `~/.local/bin/agy` 包装脚本启动：它会注入本地网关 Token、默认传入 `--app_data_dir=antigravity` 使 Hub 与 IDE 共用 `~/.gemini/antigravity/` 会话历史，并默认导出 `AGY_CLI_AUTO_COMPACT_OVERRIDE=588000`（仅 `agy` CLI/ACP 读取；IDE/Hub 的自动压缩阈值见 [migration.md](migration.md) 第 3.6 节与 `~/.local/bin/agy`）。
 2. 终端会打印 `http://127.0.0.1:4400/#t=<token>`，`#t=` 后的 token 是本次 Hub 的本地认证凭据；每次重启都会变化。
 3. 按 `Ctrl+B` 再按 `D` 可将 `tmux` 会话转入后台；重新查看用 `tmux attach -t agy-hub`，停止用 `tmux kill-session -t agy-hub`。
 4. 可选：也可以尝试在 `tmux` 内运行 `agy --hub --remote-control`，但在本地网关模式下没有 Google OAuth 会话，官方 Remote Control 隧道无法按前提建立，实际仍以本地 Web UI 为准。
