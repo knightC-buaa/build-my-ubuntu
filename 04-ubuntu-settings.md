@@ -24,7 +24,7 @@
 | F 行（不按 `Fn`） | 按 F1–F12 出**标准功能键**；亮度/播放/音量退到 `Fn+` | §六 `fnmode=2` |
 | `Fn+F1`–`Fn+F12` | 苹果键位：亮度 / Exposé / Launchpad / 切输入源 / 中英 / 播放 / 音量 | §6.6 |
 | 风扇 | Linux 侧读不到也改不了 —— 用「挂起」绕过 | §四（存档备查） |
-| 概览窗口标题 | 始终显示（悬停不再是前提），比默认大 50%、醒目亮黄色 `#ffd54f`、背景透明 | §七 自建 GNOME Shell 扩展 |
+| 概览窗口标题 | 始终显示（悬停不再是前提），`1.275em` 常规字重、深灰玻璃底 + 浅灰白文字、无描边 | §七 自建 GNOME Shell 扩展 |
 
 以上**除 §六 外全部是用户级设置**（dconf / `~/.archer.bashrc` / `~/.config/autostart/`）—— 零提权、零重启、随时可改回。
 **§六 是例外**：它改的是内核模块参数（`/etc/modprobe.d/` 一个文件 + 一次重启），要提权。
@@ -231,7 +231,7 @@ PS0='$(stty susp "^Z" 2>/dev/null || :)'"${PS0:-}"
 
 - **`_archer_susp_off` 必须排在 `PROMPT_COMMAND` 最后一项。** 它前面有 VTE 的 `__vte_prompt_command` 和 `_archer_hist_append`；若排在前面，后面那条命令一跑就又把状态翻回去了。
 - **`local _r=$?; …; return $_r` 保留退出码。** `PROMPT_COMMAND` 里每多执行一条命令都会覆盖 `$?`；两个函数都先保存再还原，保证 `vte.shell.postexec` 与 `echo $?` 看到的仍是上一条命令的真实退出码（实测 `true→0`、`false→1`）。
-- **`_archer_hist_append` 解决终端被强杀/重启时历史丢失。** Antigravity/VS Code 中 `ms-python.debugpy` 激活后会给旧终端标“重新启动终端”提醒（新开终端仍会注入 `PYDEVD_DISABLE_FILE_VALIDATION`、`VSCODE_DEBUGPY_ADAPTER_ENDPOINTS`、`BUNDLED_DEBUGPY_PATH` 与 `PATH`，供终端 `debugpy` 调试用）；点重启会直接杀掉旧 bash，来不及正常退出落盘。现已同时在 Antigravity 与 VS Code 的 `settings.json` 设置共享键 `terminal.integrated.environmentChangesRelaunch: false` 关闭该提示，并用 `history -a` 让每条命令完成后立即追加到 `~/.bash_history`。
+- **`_archer_hist_append` 解决终端被强杀/重启时历史丢失。** Antigravity/VS Code 中 `ms-python.debugpy` 激活后会给旧终端标“重新启动终端”提醒 产生黄色感叹号让人看着烦（新开终端仍会注入 `PYDEVD_DISABLE_FILE_VALIDATION`、`VSCODE_DEBUGPY_ADAPTER_ENDPOINTS`、`BUNDLED_DEBUGPY_PATH` 与 `PATH`，供终端 CLI `debugpy` 调试用）；点重启会直接杀掉旧 bash，来不及正常退出落盘。现已同时在 Antigravity 与 VS Code 的 `settings.json` 设置共享键 `terminal.integrated.environmentChangesRelaunch: false` 禁止自动重启（该键**只禁自动重启，不隐藏 ⚠ 徽标**）；并进一步在 Antigravity IDE（`~/.antigravity-ide/extensions/`）与 VS Code（`~/.vscode/extensions/`）的 `ms-python.debugpy` 2026.6.0 副本中去除 `registerNoConfigDebug` 调用，不再注入终端 CLI 调试环境变量（IDE UI 调试保留，不依赖这些变量），彻底消除该提示；同时用 `history -a` 让每条命令完成后立即追加到 `~/.bash_history`。
 
 > **为什么不用 `trap … DEBUG`？**（走过的弯路）DEBUG 钩子会在 `PROMPT_COMMAND` 的**每一条**命令前触发，和它交错打架 —— 表现为「撤销时灵时不灵」。而 `PS0` 正好是「读完命令、执行前」这一个时机，且 **VTE 自己的 shell 集成用的就是 `PS0`**（见 `/etc/profile.d/vte-2.91.sh`），同一套机制，不引入新风险。
 
@@ -737,14 +737,14 @@ stdbuf -oL wev -f wl_keyboard > /tmp/wev.log 2>&1
 
 - 扩展目录：`~/.local/share/gnome-shell/extensions/always-show-window-titles@archer.local/`（dotfiles 副本 `dotfiles/gnome-shell-extensions/always-show-window-titles@archer.local/`）
 - `extension.js`：导入 shell 的 `WindowPreview` 模块，替换 `WindowPreview.prototype._init`、`showOverlay`、`hideOverlay`，让 `_title` 始终 `show()` 且 `opacity = 255`（关闭按钮仍保留原悬停显示/隐藏与窗口缩放行为）；并在 `Main.overview` 的 `showing` / `shown` 信号后扫描已有预览，兜底处理启用前已创建的实例。
-- `stylesheet.css`：覆盖 `.window-caption`，`font-size: 1.5em`（相对默认大 50%）、`font-weight: 700`、醒目亮黄色 `#ffd54f`、背景透明、黄色描边。
+- `stylesheet.css`：覆盖 `.window-caption`，字号 `1.275em`（由 1.5em 缩小 15%）、常规字重 `font-weight: 400`、浅灰白文字 `#f3f4f6`、深灰玻璃底 `rgba(24, 26, 31, 0.74)`、无黄色描边（改为极细 10% 白高光 `border: 1px solid rgba(255, 255, 255, 0.10)`）、小圆角 `8px`、紧凑内边距 `3px 12px`、极轻投影 `0 1px 3px rgba(0,0,0,0.25)`，不加文字阴影——保持 GNOME 原生克制感，同时在浅/深壁纸下均保持可读性。
 - `metadata.json`：`uuid` 为 `always-show-window-titles@archer.local`，`shell-version` 为 `["50"]`。
 
 **启用与验证**：GNOME Shell 仅在启动时扫描用户扩展目录，因此已将 UUID 加入 `gsettings` 的 `org.gnome.shell enabled-extensions`，**需注销并重新登录（或整机重启）后生效**。重登后可用 `gnome-extensions info always-show-window-titles@archer.local` 确认状态为 `ENABLED` / `ACTIVE`；打开概览即可看到两个窗口标题同时常显。
 
 **调整与回滚**：
 
-- 修改字体/颜色：编辑上述扩展目录的 `stylesheet.css`（例如调整 `font-size`、`color`、`border-color`），然后禁用再启用扩展或注销重登。
+- 修改字体/颜色：编辑上述扩展目录的 `stylesheet.css`（已修改时执行 `gnome-extensions disable always-show-window-titles@archer.local && gnome-extensions enable always-show-window-titles@archer.local` 即可热重载样式，无需注销；旧版文档里“必须注销重登”仅首次安装扫描扩展目录时适用）。
 - 回滚：`gsettings set org.gnome.shell enabled-extensions "['ding@rastersoft.com', 'ubuntu-dock@ubuntu.com', 'tiling-assistant@ubuntu.com', 'kimpanel@kde.org']"`，并删除该扩展目录，注销重登即可恢复原悬停标题行为。
 
 ---
