@@ -6,6 +6,7 @@
 # 语音由 DeepSeek TTS 合成（https://api-docs.deepseek.com/zh-cn/guides/tts/），
 # 合成结果缓存在 SOUND_DIR（每条文本只合成一次）；只有文件缺失时才会重新调用 TTS。
 # 修改 PHRASES 后执行一次 `cache-ttl-reminder.py prepare` 预生成新语音。
+# 总开关：ai-notify off 时不再启动倒计时，到点也不会播放。
 #
 # 可调参数：
 #   CACHE_TTL_REMINDER_DELAY_SECS  倒计时秒数，默认 420（7 分钟）
@@ -36,6 +37,11 @@ PID_FILE = Path(
 )
 TTS_URL = "https://api.deepseek.com/v1/tools/tts"
 DEEPSEEK_KEY_HELPER = Path.home() / ".claude" / "scripts" / "deepseek-key"
+AI_NOTIFY_STATE_FILE = (
+    Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local" / "state")))
+    / "ai-notify"
+    / "state"
+)
 
 # 每项为 (音色, 播报文本)；音色可选 stella（女声）或 tide（男声）
 PHRASES = [
@@ -108,9 +114,19 @@ def play_audio(file: Path) -> None:
     subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
+def notifications_disabled() -> bool:
+    """总开关 ai-notify off 时返回 True（状态文件缺失视为开启）。"""
+    try:
+        return AI_NOTIFY_STATE_FILE.read_text().strip() == "off"
+    except OSError:
+        return False
+
+
 def fire() -> None:
     """倒计时到点：从缓存中随机挑一条语音播放。"""
     try:
+        if notifications_disabled():
+            return
         ensure_sounds()
         files = [sound_file_for(voice_id, text) for voice_id, text in PHRASES]
         files = [f for f in files if f.is_file() and f.stat().st_size > 0]
@@ -138,6 +154,8 @@ def cancel_timer() -> None:
 
 def start_timer() -> None:
     cancel_timer()
+    if notifications_disabled():
+        return
     # 在独立会话里跑倒计时，hook 进程返回后仍在后台存活
     process = subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--wait", str(DELAY_SECS)],

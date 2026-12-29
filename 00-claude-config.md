@@ -185,6 +185,12 @@ claude mcp add -s user chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --no
 - Superpowers 插件:`7.0.0` → `7.0.2`(官方 marketplace 当前版本,重启会话生效;插件版本不由 dotfiles 同步)。
 - 本次保留未改:`includeCoAuthoredBy`、`skipDangerousModePermissionPrompt` 与 `claude-auto`、`CLAUDE_CODE_SUBAGENT_MODEL`、GLM/MiMo 的 haiku 映射、MiMo 的 `CLAUDE_CODE_DISABLE_THINKING`。
 
+**2026-12-30 · 提醒声音总开关(当前状态)**
+
+- 新增 `~/.local/bin/ai-notify`（`on|off|status|toggle`，状态文件 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state`），一键控制 Claude Code 与 Antigravity 共用的全部提醒声音。
+- 实际播放出口仍是两个共享脚本：`~/.agents/scripts/play-random-sound.sh`（`notification` / `stop`）与 `~/.agents/scripts/cache-ttl-reminder.py`（缓存倒计时提醒）；二者在各自入口读取总开关状态，`off` 时静默退出或不再启动倒计时，`ai-notify off` 同时取消所有客户端待触发的缓存倒计时。
+- 共享脚本路径与 hooks 收口见 [antigravity/migration.md](antigravity/migration.md) 第 3.2 节；dotfiles 映射见 [dotfiles/MAPPING.md](dotfiles/MAPPING.md)。
+
 ## 本次不做 / 待后续
 
 - 不迁 Windows 项目记忆与对话历史。

@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# AI 提醒声音总开关（Claude Code 与 Antigravity 共享）
+# 状态文件: ${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state
+# 用法: ai-notify on|off|status|toggle
+
+set -u
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify"
+STATE_FILE="$STATE_DIR/state"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+CACHE_TTL_REMINDER_SCRIPT="$HOME/.agents/scripts/cache-ttl-reminder.py"
+
+current_state() {
+    if [ -r "$STATE_FILE" ] && [ "$(tr -d '[:space:]' < "$STATE_FILE" 2>/dev/null)" = "off" ]; then
+        printf 'off\n'
+    else
+        printf 'on\n'
+    fi
+}
+
+set_state() {
+    local new_state="$1"
+    local tmp_file="$STATE_FILE.tmp.$$"
+    mkdir -p "$STATE_DIR" || return 1
+    printf '%s\n' "$new_state" > "$tmp_file" && mv -f "$tmp_file" "$STATE_FILE"
+}
+
+cancel_cache_timers() {
+    local pid_file client
+    shopt -s nullglob
+    for pid_file in "$RUNTIME_DIR"/*-cache-ttl-reminder.pid; do
+        [ -f "$pid_file" ] || continue
+        client="${pid_file##*/}"
+        client="${client%-cache-ttl-reminder.pid}"
+        [ -f "$CACHE_TTL_REMINDER_SCRIPT" ] || continue
+        CACHE_TTL_REMINDER_PID_FILE="$pid_file" \
+            /usr/bin/python3 "$CACHE_TTL_REMINDER_SCRIPT" cancel >/dev/null 2>&1 || true
+    done
+}
+
+enable_notify() {
+    set_state on || return 1
+    printf '提醒声音: 已开启 (on)\n'
+}
+
+disable_notify() {
+    set_state off || return 1
+    cancel_cache_timers
+    printf '提醒声音: 已关闭 (off)，已取消待触发的缓存倒计时\n'
+}
+
+usage() {
+    printf '用法: ai-notify {on|off|status|toggle}\n'
+}
+
+action="${1:-status}"
+case "$action" in
+    on)
+        enable_notify
+        ;;
+    off)
+        disable_notify
+        ;;
+    toggle)
+        if [ "$(current_state)" = "on" ]; then
+            disable_notify
+        else
+            enable_notify
+        fi
+        ;;
+    status)
+        printf '提醒声音: %s (%s)\n' \
+            "$([ "$(current_state)" = "on" ] && printf '已开启' || printf '已关闭')" \
+            "$(current_state)"
+        ;;
+    -h|--help|help)
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
+exit $?

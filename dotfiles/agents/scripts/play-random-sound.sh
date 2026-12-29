@@ -4,8 +4,14 @@
 # 用法: play-random-sound.sh {notification|stop}
 #
 # 音频目录: ~/.claude/sounds/<type>/*.wav(可用 CLAUDE_SOUND_DIR 覆盖)
+# 总开关: ai-notify off 时静默退出
 
 set -u
+
+AI_NOTIFY_STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state"
+if [ -r "$AI_NOTIFY_STATE_FILE" ] && [ "$(tr -d '[:space:]' < "$AI_NOTIFY_STATE_FILE" 2>/dev/null)" = "off" ]; then
+    exit 0
+fi
 
 SOUND_DIR="${CLAUDE_SOUND_DIR:-$HOME/.claude/sounds}"
 TYPE="${1:-notification}"
