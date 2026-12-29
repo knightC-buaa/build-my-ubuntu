@@ -187,8 +187,9 @@ claude mcp add -s user chrome-devtools -- npx -y chrome-devtools-mcp@1.12.0 --no
 
 **2026-12-30 · 提醒声音总开关(当前状态)**
 
-- 新增 `~/.local/bin/ai-notify`（`on|off|status|toggle`，状态文件 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state`），一键控制 Claude Code 与 Antigravity 共用的全部提醒声音。
-- 实际播放出口仍是两个共享脚本：`~/.agents/scripts/play-random-sound.sh`（`notification` / `stop`）与 `~/.agents/scripts/cache-ttl-reminder.py`（缓存倒计时提醒）；二者在各自入口读取总开关状态，`off` 时静默退出或不再启动倒计时，`ai-notify off` 同时取消所有客户端待触发的缓存倒计时。
+- 新增 `~/.local/bin/ai-notify`（`on|off|status|toggle`、`volume [mute|low|mid|high]`，也可直接 `mute|low|mid|high`），状态文件 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state`，音量档位文件 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/volume`（默认 `high`）；一键控制 Claude Code 与 Antigravity 共用的全部提醒声音。
+- 音量档位映射：`mute` 0%、`low` 20%、`mid` 50%、`high` 100%；只调节提醒音频播放流本身的音量（`pw-play --volume`），不改系统整体音量。
+- 实际播放出口仍是两个共享脚本：`~/.agents/scripts/play-random-sound.sh`（`notification` / `stop`）与 `~/.agents/scripts/cache-ttl-reminder.py`（缓存倒计时提醒）；二者在各自入口读取总开关状态与音量档位，`off` 或 `mute` 时静默退出或不再启动倒计时，`ai-notify off` / `ai-notify mute` 同时取消所有客户端待触发的缓存倒计时。
 - 共享脚本路径与 hooks 收口见 [antigravity/migration.md](antigravity/migration.md) 第 3.2 节；dotfiles 映射见 [dotfiles/MAPPING.md](dotfiles/MAPPING.md)。
 
 ## 本次不做 / 待后续

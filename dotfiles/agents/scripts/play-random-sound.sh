@@ -4,14 +4,28 @@
 # 用法: play-random-sound.sh {notification|stop}
 #
 # 音频目录: ~/.claude/sounds/<type>/*.wav(可用 CLAUDE_SOUND_DIR 覆盖)
-# 总开关: ai-notify off 时静默退出
+# 总开关与音量: ai-notify off 或 volume=mute 时静默退出；low/mid/high 对应流音量 20%/50%/100%
 
 set -u
 
-AI_NOTIFY_STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state"
+AI_NOTIFY_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify"
+AI_NOTIFY_STATE_FILE="$AI_NOTIFY_DIR/state"
+AI_NOTIFY_VOLUME_FILE="$AI_NOTIFY_DIR/volume"
 if [ -r "$AI_NOTIFY_STATE_FILE" ] && [ "$(tr -d '[:space:]' < "$AI_NOTIFY_STATE_FILE" 2>/dev/null)" = "off" ]; then
     exit 0
 fi
+
+volume_level=high
+if [ -r "$AI_NOTIFY_VOLUME_FILE" ]; then
+    volume_level="$(tr -d '[:space:]' < "$AI_NOTIFY_VOLUME_FILE" 2>/dev/null)"
+fi
+case "$volume_level" in
+    mute) exit 0 ;;
+    low) volume=0.20 ;;
+    mid) volume=0.50 ;;
+    high) volume=1.00 ;;
+    *) volume=1.00 ;;
+esac
 
 SOUND_DIR="${CLAUDE_SOUND_DIR:-$HOME/.claude/sounds}"
 TYPE="${1:-notification}"
@@ -26,15 +40,14 @@ files=("$DIR"/*.wav)
 
 file="${files[RANDOM % ${#files[@]}]}"
 
-# 优先 PipeWire,回退 ALSA
+# 优先 PipeWire,回退 ALSA；音量仅作用于本次播放流，不改系统音量
 if command -v pw-play >/dev/null 2>&1; then
-    player=pw-play
+    # 后台播放后立即返回,避免阻塞 hook
+    pw-play --volume "$volume" "$file" >/dev/null 2>&1 &
+    exit 0
 elif command -v aplay >/dev/null 2>&1; then
-    player=aplay
-else
+    aplay -q "$file" >/dev/null 2>&1 &
     exit 0
 fi
 
-# 后台播放后立即返回,避免阻塞 hook
-"$player" "$file" >/dev/null 2>&1 &
 exit 0

@@ -22,8 +22,8 @@
 | file | ~/.claude/settings.json | claude/settings.json | Claude Code 设置 |
 | file | ~/.claude/CLAUDE.md | claude/CLAUDE.md | 全局指令薄入口，引用 ~/.agents/AGENTS.md |
 | file | ~/.agents/AGENTS.md | agents/AGENTS.md | 全局协作规则 SSOT；Claude 与 Antigravity 共用正文 |
-| file | ~/.agents/scripts/play-random-sound.sh | agents/scripts/play-random-sound.sh | 提示音脚本（受 ai-notify 总开关控制） |
-| file | ~/.agents/scripts/cache-ttl-reminder.py | agents/scripts/cache-ttl-reminder.py | 缓存 TTL 倒计时提醒脚本（受 ai-notify 总开关控制） |
+| file | ~/.agents/scripts/play-random-sound.sh | agents/scripts/play-random-sound.sh | 提示音脚本（受 ai-notify 总开关与音量档位控制） |
+| file | ~/.agents/scripts/cache-ttl-reminder.py | agents/scripts/cache-ttl-reminder.py | 缓存 TTL 倒计时提醒脚本（受 ai-notify 总开关与音量档位控制） |
 | file | ~/.agents/scripts/agent-stop-hook.sh | agents/scripts/agent-stop-hook.sh | Stop hook 共享入口（提示音与倒计时 start） |
 | file | ~/.agents/scripts/agent-prompt-hook.sh | agents/scripts/agent-prompt-hook.sh | 提示词提交/PreInvocation 共享入口（倒计时 cancel） |
 | file | ~/.claude/scripts/deepseek-key | claude/scripts/deepseek-key | DeepSeek 密钥 helper；明文文件优先 |
@@ -39,7 +39,7 @@
 | tree | ~/.claude/sounds | claude/sounds | 16 个 wav + README |
 | file | ~/.local/bin/vscode-ai-mode | user-local/bin/vscode-ai-mode | AI 补全开关 |
 | file | ~/.local/bin/antigravity-ai-mode | user-local/bin/antigravity-ai-mode | Antigravity 幽灵补全开关 |
-| file | ~/.local/bin/ai-notify | user-local/bin/ai-notify | AI 提醒声音总开关（on/off/status/toggle） |
+| file | ~/.local/bin/ai-notify | user-local/bin/ai-notify | AI 提醒声音总开关与音量档位（on/off/status/toggle/volume） |
 | file | ~/.local/bin/autostart-dev-apps.sh | user-local/bin/autostart-dev-apps.sh | 开机自启脚本 |
 | tree | ~/.local/share/gnome-shell/extensions/always-show-window-titles@archer.local | gnome-shell-extensions/always-show-window-titles@archer.local | GNOME Shell 概览窗口标题常显与醒目样式扩展 |
 | file | ~/.local/bin/input-switch | user-local/bin/input-switch | 输入法切换(org / wechat),含语音键互换 |

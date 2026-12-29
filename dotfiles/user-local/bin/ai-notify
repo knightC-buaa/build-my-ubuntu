@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# AI 提醒声音总开关（Claude Code 与 Antigravity 共享）
+# AI 提醒声音总开关与音量档位（Claude Code 与 Antigravity 共享）
 # 状态文件: ${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state
+# 音量文件: ${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/volume
+# 音量档位: mute=0%, low=20%, mid=50%, high=100%（仅调提醒音频流音量，不改系统音量）
 # 用法: ai-notify on|off|status|toggle
+#       ai-notify volume [mute|low|mid|high]
+#       ai-notify mute|low|mid|high
 
 set -u
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify"
 STATE_FILE="$STATE_DIR/state"
+VOLUME_FILE="$STATE_DIR/volume"
+DEFAULT_VOLUME="high"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
 CACHE_TTL_REMINDER_SCRIPT="$HOME/.agents/scripts/cache-ttl-reminder.py"
 
@@ -18,11 +24,46 @@ current_state() {
     fi
 }
 
+current_volume() {
+    local level=""
+    if [ -r "$VOLUME_FILE" ]; then
+        level="$(tr -d '[:space:]' < "$VOLUME_FILE" 2>/dev/null)"
+    fi
+    case "$level" in
+        mute|low|mid|high)
+            printf '%s\n' "$level"
+            ;;
+        *)
+            printf '%s\n' "$DEFAULT_VOLUME"
+            ;;
+    esac
+}
+
+volume_percent() {
+    case "$1" in
+        mute) printf '0%%\n' ;;
+        low) printf '20%%\n' ;;
+        mid) printf '50%%\n' ;;
+        high) printf '100%%\n' ;;
+    esac
+}
+
 set_state() {
     local new_state="$1"
     local tmp_file="$STATE_FILE.tmp.$$"
     mkdir -p "$STATE_DIR" || return 1
     printf '%s\n' "$new_state" > "$tmp_file" && mv -f "$tmp_file" "$STATE_FILE"
+}
+
+set_volume() {
+    local new_volume="$1"
+    local tmp_file="$VOLUME_FILE.tmp.$$"
+    case "$new_volume" in
+        mute|low|mid|high) ;;
+        *) return 1 ;;
+    esac
+    mkdir -p "$STATE_DIR" || return 1
+    printf '%s\n' "$new_volume" > "$tmp_file" && mv -f "$tmp_file" "$VOLUME_FILE"
 }
 
 cancel_cache_timers() {
@@ -49,8 +90,28 @@ disable_notify() {
     printf '提醒声音: 已关闭 (off)，已取消待触发的缓存倒计时\n'
 }
 
+show_volume() {
+    local level
+    level="$(current_volume)"
+    printf '提醒音量: %s (%s)\n' "$level" "$(volume_percent "$level")"
+}
+
+apply_volume() {
+    local level="$1"
+    if ! set_volume "$level"; then
+        printf '无效音量档位: %s（可选: mute low mid high）\n' "$level" >&2
+        return 2
+    fi
+    if [ "$level" = "mute" ]; then
+        cancel_cache_timers
+        printf '提醒音量: mute (0%%)，已静音并取消待触发的缓存倒计时\n'
+    else
+        show_volume
+    fi
+}
+
 usage() {
-    printf '用法: ai-notify {on|off|status|toggle}\n'
+    printf '用法: ai-notify {on|off|status|toggle|volume [mute|low|mid|high]|mute|low|mid|high}\n'
 }
 
 action="${1:-status}"
@@ -68,10 +129,21 @@ case "$action" in
             enable_notify
         fi
         ;;
+    volume)
+        if [ $# -ge 2 ]; then
+            apply_volume "$2"
+        else
+            show_volume
+        fi
+        ;;
+    mute|low|mid|high)
+        apply_volume "$action"
+        ;;
     status)
         printf '提醒声音: %s (%s)\n' \
             "$([ "$(current_state)" = "on" ] && printf '已开启' || printf '已关闭')" \
             "$(current_state)"
+        show_volume
         ;;
     -h|--help|help)
         usage

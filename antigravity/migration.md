@@ -80,7 +80,7 @@
 2. **通知音缺失**：Claude 的 `Notification`（`permission_prompt`）提示音在 Antigravity 无对应可匹配事件，未迁移；Antigravity 目前仅 `Stop` 事件播放随机提示音。
 3. **共享脚本依赖**：hooks 与共享入口依赖 `~/.agents/scripts/` 下的 4 个脚本与 `~/.claude/sounds/stop/*.wav`；`~/.claude/scripts/` 的兼容软链保留用于旧调用方。若未来移动共享目录，需同步更新两侧 hook 入口与兼容软链。
 4. **规则 include 路径**：`rules/claude.md` 使用绝对路径 `/home/archer/.agents/AGENTS.md`；dotfiles 中以 `__HOME__` 占位存储，换用户名时由 `sync-dotfiles.py --apply` 还原。Antigravity 展开 include 的行为以内置规则文档为准，需在重载窗口后的新会话确认加载。
-5. **提醒声音总开关**：`~/.local/bin/ai-notify`（`on|off|status|toggle`）在 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state` 记录总开关状态；`play-random-sound.sh` 与 `cache-ttl-reminder.py` 各自在入口读取该状态，`off` 时静默退出且不启动倒计时；`ai-notify off` 还会取消 `${XDG_RUNTIME_DIR:-/tmp}` 下所有 `*-cache-ttl-reminder.pid` 对应的待触发倒计时。
+5. **提醒声音总开关与音量档位**：`~/.local/bin/ai-notify`（`on|off|status|toggle`、`volume [mute|low|mid|high]`，也可直接 `mute|low|mid|high`）在 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state` 记录总开关状态，在 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/volume` 记录音量档位（`mute` 0% / `low` 20% / `mid` 50% / `high` 100%，默认 `high`）；`play-random-sound.sh` 与 `cache-ttl-reminder.py` 各自在入口读取状态与档位，`off` 或 `mute` 时静默退出且不启动倒计时；音量仅通过 `pw-play --volume` 作用于播放流，不修改系统音量；`ai-notify off` / `ai-notify mute` 还会取消 `${XDG_RUNTIME_DIR:-/tmp}` 下所有 `*-cache-ttl-reminder.pid` 对应的待触发倒计时。
 
 ### 3.3 IDE 设置与快捷键
 
@@ -314,6 +314,7 @@ Antigravity IDE 扩展目录为 `~/.antigravity-ide/extensions/`。2026-12-27 �
 | 2026-12-30 | 用户将旗舰占位槽位命名为 `deepseek-pro`（显示名 `DeepSeek V4.1 pro`，`upstreamModel` 暂仍为 `deepseek-flash`，后续只需改该行）；启动包装与文档同步把 `AGY_LLM_GATEWAY_TIER_PRO` 映射从 `deepseek-flagship` 改为 `deepseek-pro`，并重新执行 `antigravity-mode gateway` 同步模型列表 | `~/.config/antigravity-router/config.json`、`dotfiles/antigravity-router/config.json`、`~/.gemini/config/config.json`、`~/.local/bin/agy`、`~/.local/bin/antigravity-ide`、dotfiles 两份启动包装、[model-gateway.md](model-gateway.md) | `antigravity-mode status` 与 `/v1/models` 显示 `deepseek-flash, deepseek-pro`；隔离 Hub 返回 `tieredModelIds.pro=["deepseek-pro"]`；`sh -n` 通过 |
 
 | 2026-12-30 | 新增 AI 提醒声音总开关：`~/.local/bin/ai-notify`（`on/off/status/toggle`，状态文件 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/state`），`~/.agents/scripts/play-random-sound.sh` 与 `cache-ttl-reminder.py` 在入口检查开关；`off` 时静默退出/不启动倒计时，并取消所有客户端待触发的缓存倒计时 | `~/.local/bin/ai-notify`、`~/.agents/scripts/play-random-sound.sh`、`~/.agents/scripts/cache-ttl-reminder.py`、`dotfiles/MAPPING.md`、[../00-claude-config.md](../00-claude-config.md)、本文件第 3.2 节 | `bash -n`/`python3 -m py_compile` 通过；隔离状态目录验证 on/off/status/toggle、脚本静音与倒计时取消 |
+| 2026-12-30 | `ai-notify` 增加提醒音量档位：`volume [mute|low|mid|high]`（或直接 `mute|low|mid|high`）对应 0%/20%/50%/100%，档位写入 `${XDG_STATE_HOME:-$HOME/.local/state}/ai-notify/volume`（默认 `high`）；两个共享发声脚本通过 `pw-play --volume` 仅调播放流音量，`mute` 等同静音并跳过/取消倒计时，不修改系统音量 | `~/.local/bin/ai-notify`、`~/.agents/scripts/play-random-sound.sh`、`~/.agents/scripts/cache-ttl-reminder.py`、`dotfiles/MAPPING.md`、[../00-claude-config.md](../00-claude-config.md)、本文件第 3.2 节 | `bash -n`/`py_compile` 通过；隔离状态目录验证默认 high、各档位传给 `pw-play --volume` 0.20/0.50/1.00、mute 静音与倒计时跳过/取消、off 优先级及非法档位拒绝 |
 
 ## 8 迁移方案与决策记录（历史）
 

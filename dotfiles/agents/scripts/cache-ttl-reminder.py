@@ -6,7 +6,8 @@
 # 语音由 DeepSeek TTS 合成（https://api-docs.deepseek.com/zh-cn/guides/tts/），
 # 合成结果缓存在 SOUND_DIR（每条文本只合成一次）；只有文件缺失时才会重新调用 TTS。
 # 修改 PHRASES 后执行一次 `cache-ttl-reminder.py prepare` 预生成新语音。
-# 总开关：ai-notify off 时不再启动倒计时，到点也不会播放。
+# 总开关：ai-notify off 或 volume=mute 时不再启动倒计时，到点也不会播放；
+# volume=low/mid/high 分别以 20%/50%/100% 流音量播放（不改系统音量）。
 #
 # 可调参数：
 #   CACHE_TTL_REMINDER_DELAY_SECS  倒计时秒数，默认 420（7 分钟）
@@ -42,6 +43,8 @@ AI_NOTIFY_STATE_FILE = (
     / "ai-notify"
     / "state"
 )
+AI_NOTIFY_VOLUME_FILE = AI_NOTIFY_STATE_FILE.with_name("volume")
+VOLUME_LEVELS = {"mute": 0.0, "low": 0.2, "mid": 0.5, "high": 1.0}
 
 # 每项为 (音色, 播报文本)；音色可选 stella（女声）或 tide（男声）
 PHRASES = [
@@ -104,9 +107,21 @@ def ensure_sounds() -> None:
             file.unlink(missing_ok=True)
 
 
+def notify_volume_level() -> str:
+    """读取 ai-notify 音量档位；文件缺失或非法值按 high 处理。"""
+    try:
+        level = AI_NOTIFY_VOLUME_FILE.read_text().strip().lower()
+    except OSError:
+        return "high"
+    return level if level in VOLUME_LEVELS else "high"
+
+
 def play_audio(file: Path) -> None:
+    volume = VOLUME_LEVELS[notify_volume_level()]
+    if volume <= 0:
+        return
     if shutil.which("pw-play"):
-        command = ["pw-play", str(file)]
+        command = ["pw-play", "--volume", f"{volume:.2f}", str(file)]
     elif shutil.which("aplay"):
         command = ["aplay", "-q", str(file)]
     else:
@@ -115,11 +130,13 @@ def play_audio(file: Path) -> None:
 
 
 def notifications_disabled() -> bool:
-    """总开关 ai-notify off 时返回 True（状态文件缺失视为开启）。"""
+    """总开关 ai-notify off 或音量档位为 mute 时返回 True（状态文件缺失视为开启）。"""
     try:
-        return AI_NOTIFY_STATE_FILE.read_text().strip() == "off"
+        if AI_NOTIFY_STATE_FILE.read_text().strip() == "off":
+            return True
     except OSError:
-        return False
+        pass
+    return notify_volume_level() == "mute"
 
 
 def fire() -> None:
