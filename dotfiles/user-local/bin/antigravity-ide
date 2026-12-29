@@ -12,21 +12,26 @@ if [ "$mode" = "manual" ] && [ -n "$host" ] && [ -n "$port" ] && [ "$port" != "0
     export NO_PROXY="localhost,127.0.0.1,::1"
 fi
 
-# 当 Antigravity 配置指向本地统一网关时，注入本地网关 Token。
+# 当 Antigravity 配置指向本地统一网关时，注入本地网关 Token 与模型档位映射。
 # Google 账号模式（无 gateway 配置）或外部网关不注入，避免干扰 OAuth。
-if [ -z "${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
-    gateway_url=$(/usr/bin/python3 -c 'import json, os; data = json.load(open(os.path.expanduser("~/.gemini/config/config.json"))); gateway = data.get("gateway"); print(gateway.get("url", "") if isinstance(gateway, dict) else "")' 2>/dev/null)
-    case "$gateway_url" in
-        http://127.0.0.1:*|http://localhost:*)
+gateway_url=$(/usr/bin/python3 -c 'import json, os; data = json.load(open(os.path.expanduser("~/.gemini/config/config.json"))); gateway = data.get("gateway"); print(gateway.get("url", "") if isinstance(gateway, dict) else "")' 2>/dev/null)
+case "$gateway_url" in
+    http://127.0.0.1:*|http://localhost:*)
+        if [ -z "${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
             token_file="$HOME/.local/share/antigravity-router/token"
             if [ -r "$token_file" ]; then
                 AGY_LLM_GATEWAY_API_KEY=$(tr -d '\n' < "$token_file")
                 export AGY_LLM_GATEWAY_API_KEY
             fi
-            ;;
-    esac
-    unset gateway_url token_file
-fi
+        fi
+        # 本地网关模式下将反重力的三档模型映射到路由器的两个 DeepSeek Flash 槽位：
+        # AGY_LLM_GATEWAY_TIER_FLASH_LITE / AGY_LLM_GATEWAY_TIER_FLASH -> 日常主力；AGY_LLM_GATEWAY_TIER_PRO -> 旗舰占位（后续替换为 DeepSeek Pro）。
+        export AGY_LLM_GATEWAY_TIER_FLASH_LITE="${AGY_LLM_GATEWAY_TIER_FLASH_LITE:-deepseek-flash}"
+        export AGY_LLM_GATEWAY_TIER_FLASH="${AGY_LLM_GATEWAY_TIER_FLASH:-deepseek-flash}"
+        export AGY_LLM_GATEWAY_TIER_PRO="${AGY_LLM_GATEWAY_TIER_PRO:-deepseek-flagship}"
+        ;;
+esac
+unset gateway_url token_file
 
 # 自动压缩阈值：58.8 万 tokens（对应 Claude Code 的 autoCompactWindow；可用环境变量覆盖）
 export AGY_CLI_AUTO_COMPACT_OVERRIDE="${AGY_CLI_AUTO_COMPACT_OVERRIDE:-588000}"

@@ -7,7 +7,7 @@
 | 文档 | 定位 | 权威范围 |
 | --- | --- | --- |
 | [migration.md](migration.md) | 配置迁移与审计记录 | 迁移总览与原则、插件/规则/hooks/IDE 设置/扩展/会话目录等迁移详情、已跳过项、跨工具差异、验证与回滚、变更审计日志、历史方案与决策 |
-| [model-gateway.md](model-gateway.md) | 双模式模型配置方案 | 本地统一网关（DeepSeek / Gemini API）与 Google 账号模式的设计、切换脚本、组件与密钥、操作手册与回滚 |
+| [model-gateway.md](model-gateway.md) | 双模式模型配置方案 | 本地统一网关（DeepSeek）与 Google 账号模式的设计、切换脚本、模型档位映射、组件与密钥、操作手册与回滚 |
 | [remote-control.md](remote-control.md) | 远程控制方案与日常使用 | 日常常用命令与串行机制、本地网关模式下原生 Remote Control 的限制、`agy --hub` + Tailscale SSH + 手机浏览器方案、本机实施状态与整机重启重连步骤、跨进程缓存说明 |
 
 ## 2 分层结构

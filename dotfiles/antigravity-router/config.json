@@ -10,17 +10,12 @@
       "base_url": "https://api.deepseek.com/v1",
       "api_key_env": "DEEPSEEK_API_KEY",
       "key_helper": "__HOME__/.claude/scripts/deepseek-key"
-    },
-    "gemini": {
-      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
-      "api_key_env": "GEMINI_API_KEY",
-      "key_helper": "__HOME__/.claude/scripts/gemini-key"
     }
   },
   "models": [
     {
       "modelId": "deepseek-flash",
-      "displayName": "DeepSeek V4.1 Flash",
+      "displayName": "DeepSeek V4.1 Flash (日常主力)",
       "modelType": "MODEL_TYPE_CHAT",
       "upstream": "deepseek",
       "upstreamModel": "deepseek-flash",
@@ -31,62 +26,14 @@
       "supportsThinking": true
     },
     {
-      "modelId": "gemini-3.8-flash",
-      "displayName": "Gemini 3.8 Flash (API)",
+      "modelId": "deepseek-flagship",
+      "displayName": "DeepSeek V4.1 Flash (旗舰占位)",
       "modelType": "MODEL_TYPE_CHAT",
-      "upstream": "gemini",
-      "upstreamModel": "gemini-3.8-flash",
+      "upstream": "deepseek",
+      "upstreamModel": "deepseek-flash",
       "provider": "openai",
       "maxTokens": 1048576,
-      "maxOutputTokens": 65535,
-      "supportsImages": true,
-      "supportsThinking": true
-    },
-    {
-      "modelId": "gemini-4-carbon",
-      "displayName": "Gemini 4 Carbon (API)",
-      "modelType": "MODEL_TYPE_CHAT",
-      "upstream": "gemini",
-      "upstreamModel": "gemini-4-carbon",
-      "provider": "openai",
-      "maxTokens": 1048576,
-      "maxOutputTokens": 65535,
-      "supportsImages": true,
-      "supportsThinking": true
-    },
-    {
-      "modelId": "gemini-4-neon",
-      "displayName": "Gemini 4 Neon (API)",
-      "modelType": "MODEL_TYPE_CHAT",
-      "upstream": "gemini",
-      "upstreamModel": "gemini-4-neon",
-      "provider": "openai",
-      "maxTokens": 1048576,
-      "maxOutputTokens": 65535,
-      "supportsImages": true,
-      "supportsThinking": true
-    },
-    {
-      "modelId": "gemini-helium",
-      "displayName": "Gemini Helium (API)",
-      "modelType": "MODEL_TYPE_CHAT",
-      "upstream": "gemini",
-      "upstreamModel": "gemini-helium",
-      "provider": "openai",
-      "maxTokens": 1048576,
-      "maxOutputTokens": 65535,
-      "supportsImages": true,
-      "supportsThinking": true
-    },
-    {
-      "modelId": "gemini-4-hydrogen",
-      "displayName": "Gemini 4 Hydrogen (API)",
-      "modelType": "MODEL_TYPE_CHAT",
-      "upstream": "gemini",
-      "upstreamModel": "gemini-4-hydrogen",
-      "provider": "openai",
-      "maxTokens": 1048576,
-      "maxOutputTokens": 65535,
+      "maxOutputTokens": 393216,
       "supportsImages": true,
       "supportsThinking": true
     }
