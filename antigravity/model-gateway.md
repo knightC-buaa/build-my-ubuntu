@@ -6,7 +6,7 @@
 
 让 Antigravity IDE 与 `agy` CLI 支持两种使用方式：
 
-1. **模式 A（按量付费）**：通过本地统一网关接入 DeepSeek API，在模型选择器中保留两个 DeepSeek Flash 槽位：日常主力 `deepseek-flash` 与旗舰占位 `deepseek-flagship`。当前两者上游均为 `deepseek-flash`；后续 DeepSeek 新 Pro 模型发布后，把旗舰占位的 `upstreamModel` 与显示名替换为 Pro，即可形成「日常主力 + 旗舰」双档。
+1. **模式 A（按量付费）**：通过本地统一网关接入 DeepSeek API，在模型选择器中保留两个 DeepSeek 槽位：日常主力 `deepseek-flash` 与旗舰槽位 `deepseek-pro`。当前两者 `upstreamModel` 均为 `deepseek-flash`；后续 DeepSeek 新 Pro 模型发布后，只需修改 `/home/archer/.config/antigravity-router/config.json` 中 `deepseek-pro` 项的 `upstreamModel` 即可形成「日常主力 + 旗舰」双档。
 2. **模式 B（套餐）**：通过脚本移除网关配置，回到 Google 账号登录并使用内置 Google 套餐模型（如 Google AI Pro 订阅）；此模式不依赖 Gemini Developer API Key。
 
 两种模式共用 `~/.gemini/config/config.json`，由切换脚本管理其中的 `gateway` 与 `models` 两个顶层键；其他顶层键原样保留。
@@ -16,9 +16,9 @@
 - Antigravity IDE：`/home/archer/.local/opt/antigravity-ide`，语言服务器 `2.43.0`。
 - CLI：`/home/archer/.gemini/bin/agy`，版本 `1.6.4`。
 - 共享配置：`/home/archer/.gemini/config/config.json`，当前为模式 A，指向本地统一网关 `http://127.0.0.1:18765`。
-- 当前 `models.list`：`deepseek-flash`（默认，显示名 `DeepSeek V4.1 Flash (日常主力)`）、`deepseek-flagship`（显示名 `DeepSeek V4.1 Flash (旗舰占位)`），共 2 个模型；两者 `upstreamModel` 均为 `deepseek-flash`。
+- 当前 `models.list`：`deepseek-flash`（默认，显示名 `DeepSeek V4.1 Flash`）、`deepseek-pro`（显示名 `DeepSeek V4.1 pro`），共 2 个模型；两者 `upstreamModel` 均为 `deepseek-flash`。
 - 路由器配置 `/home/archer/.config/antigravity-router/config.json` 为模型目录 SSOT：`providers` 仅保留 `deepseek`，`models` 为上述 2 个槽位；原 Gemini API 模型与 `providers.gemini` 已移除。
-- 启动包装：`/home/archer/.local/bin/antigravity-ide` 与 `/home/archer/.local/bin/agy` 在本地网关模式下注入本地网关 Token，并导出模型档位映射环境变量 `AGY_LLM_GATEWAY_TIER_FLASH_LITE`、`AGY_LLM_GATEWAY_TIER_FLASH`、`AGY_LLM_GATEWAY_TIER_PRO`：`flash_lite` 与 `flash` 映射 `deepseek-flash`，`pro` 映射 `deepseek-flagship`。
+- 启动包装：`/home/archer/.local/bin/antigravity-ide` 与 `/home/archer/.local/bin/agy` 在本地网关模式下注入本地网关 Token，并导出模型档位映射环境变量 `AGY_LLM_GATEWAY_TIER_FLASH_LITE`、`AGY_LLM_GATEWAY_TIER_FLASH`、`AGY_LLM_GATEWAY_TIER_PRO`：`flash_lite` 与 `flash` 映射 `deepseek-flash`，`pro` 映射 `deepseek-pro`。
 - Key helper：`/home/archer/.claude/scripts/deepseek-key` 为当前唯一使用的上游 Key helper；`/home/archer/.claude/scripts/gemini-key` 保留在脚本目录中，但当前路由器未配置 Gemini provider，未使用。
 
 ## 3 双模式设计与组件
@@ -31,7 +31,7 @@
 - 网关对非流式请求移除 `stream_options`，修复 Antigravity 辅助请求调用 DeepSeek 时的 HTTP 400 问题。
 - 上游 Key 缺失时返回明确的 HTTP 503；Key 补齐后无需重启网关即可生效。
 - 模型目录设计上以 `/home/archer/.config/antigravity-router/config.json` 为唯一来源（SSOT）；`antigravity-mode gateway` 根据它生成 Antigravity 的 `models.list`。
-- **模型档位映射**：本地网关模式下，启动包装把 `AGY_LLM_GATEWAY_TIER_FLASH_LITE`、`AGY_LLM_GATEWAY_TIER_FLASH` 设为 `deepseek-flash`，把 `AGY_LLM_GATEWAY_TIER_PRO` 设为 `deepseek-flagship`；Antigravity 的 `GetAvailableModels` 会据此返回 `tieredModelIds`。`/swarm` 默认让 worker 继承协调者模型，但子代理、`run_workflow` 或显式指定档位时会按该映射解析到对应槽位。
+- **模型档位映射**：本地网关模式下，启动包装把 `AGY_LLM_GATEWAY_TIER_FLASH_LITE`、`AGY_LLM_GATEWAY_TIER_FLASH` 设为 `deepseek-flash`，把 `AGY_LLM_GATEWAY_TIER_PRO` 设为 `deepseek-pro`；Antigravity 的 `GetAvailableModels` 会据此返回 `tieredModelIds`。`/swarm` 默认让 worker 继承协调者模型，但子代理、`run_workflow` 或显式指定档位时会按该映射解析到对应槽位。
 - `agy models` 还会显示二进制内置的 `gemini-pro-orchestrator`（Orchestrator），该项不属于本地路由器配置。
 
 ### 3.2 模式 B：Google 账号模式
@@ -84,15 +84,15 @@
 - 已创建并启用本地网关服务：`antigravity-router.service`（`enabled`，当前运行中）。
 - 已创建本地路由实现、路由器配置、本地 Token、模式切换脚本与网关启动包装。
 - `/home/archer/.local/bin/antigravity-ide` 与 `/home/archer/.local/bin/agy` 仅在配置指向本地网关时注入本地 Token 与 `AGY_LLM_GATEWAY_TIER_*` 档位映射；Google 账号模式或外部网关不设置这些变量，避免干扰 OAuth。
-- 已运行 `antigravity-mode gateway`，`~/.gemini/config/config.json` 当前指向 `http://127.0.0.1:18765`，原有 `plugins` 与 `userSettings` 已保留；`models.list` 为 `deepseek-flash` 与 `deepseek-flagship` 共 2 个模型（备份位于 `/home/archer/.local/share/antigravity-mode/backups/`）。
+- 已运行 `antigravity-mode gateway`，`~/.gemini/config/config.json` 当前指向 `http://127.0.0.1:18765`，原有 `plugins` 与 `userSettings` 已保留；`models.list` 为 `deepseek-flash` 与 `deepseek-pro` 共 2 个模型（备份位于 `/home/archer/.local/share/antigravity-mode/backups/`）。
 - 正在运行的 Antigravity IDE 需要完全重启后才会加载新模式；CLI `agy` 新开进程即可生效；独立 Hub 需执行 `agy-hub` 重启。
 
 ### 4.2 验证结果
 
-1. `antigravity-mode status` 显示 `mode: gateway (local router)`、`default model: deepseek-flash`、`models: deepseek-flash, deepseek-flagship`、`local router: reachable`。
-2. `POST /v1/models` 返回 `deepseek-flash` 与 `deepseek-flagship` 两项；网关日志显示 `deepseek-flagship` 请求返回 200，上游实际模型为 `deepseek-flash`。
-3. 隔离 Hub 读取 `GetAvailableModels` 返回 `tieredModelIds: {"flashLite":["deepseek-flash"],"flash":["deepseek-flash"],"pro":["deepseek-flagship"]}`，证实启动包装的档位映射生效。
-4. `agy models` 列出 `deepseek-flash`（`DeepSeek V4.1 Flash (日常主力)`）、`deepseek-flagship`（`DeepSeek V4.1 Flash (旗舰占位)`），另含二进制的 Orchestrator。
+1. `antigravity-mode status` 显示 `mode: gateway (local router)`、`default model: deepseek-flash`、`models: deepseek-flash, deepseek-pro`、`local router: reachable`。
+2. `POST /v1/models` 返回 `deepseek-flash` 与 `deepseek-pro` 两项；网关日志显示 `deepseek-pro` 请求返回 200，上游实际模型为 `deepseek-flash`。
+3. 隔离 Hub 读取 `GetAvailableModels` 返回 `tieredModelIds: {"flashLite":["deepseek-flash"],"flash":["deepseek-flash"],"pro":["deepseek-pro"]}`，证实启动包装的档位映射生效。
+4. `agy models` 列出 `deepseek-flash`（`DeepSeek V4.1 Flash`）、`deepseek-pro`（`DeepSeek V4.1 pro`），另含二进制的 Orchestrator。
 5. `sh -n` 校验两份启动包装语法通过；路由器配置与 dotfiles 副本内容一致。
 
 ## 5 操作手册
@@ -105,7 +105,7 @@
    ```
    看到 `local router: reachable` 和 `Switched to gateway mode` 即成功。
 2. **完全退出并重新打开 Antigravity IDE**；`agy` CLI 新开一个终端即可；若使用网页 Hub，执行 `agy-hub` 重启。
-3. 在 Antigravity 的模型选择器中选择 `DeepSeek V4.1 Flash (日常主力)` 或 `DeepSeek V4.1 Flash (旗舰占位)`；同一会话内可直接切换。
+3. 在 Antigravity 的模型选择器中选择 `DeepSeek V4.1 Flash` 或 `DeepSeek V4.1 pro`；同一会话内可直接切换。
 4. DeepSeek 使用现有的 `~/.claude/scripts/deepseek-key` 提供 Key。
 
 ### 5.2 模式 B：Google 账号套餐模型
@@ -134,7 +134,7 @@
 
 1. 编辑 `/home/archer/.config/antigravity-router/config.json` 的 `models` 数组，并保证 `defaultModelId` 存在于其中。
 2. 每条模型需要填写：`modelId`（Antigravity 中使用的唯一模型 ID）、`displayName`、`modelType`（`MODEL_TYPE_CHAT`）、`upstream`（当前为 `deepseek`）、`upstreamModel`（上游实际模型 ID）、`provider`（固定 `openai`）、`maxTokens`、`maxOutputTokens`，按需填写 `supportsImages`、`supportsThinking`。两个槽位可使用不同 `modelId`，但共享同一 `upstreamModel`。
-3. **后续替换为 DeepSeek Pro**：编辑 `deepseek-flagship` 项的 `upstreamModel` 为新 Pro 模型 ID，并按需更新 `displayName`；保持 `modelId` 为 `deepseek-flagship`，则启动包装中的 `AGY_LLM_GATEWAY_TIER_PRO` 无需修改。如同时修改 `modelId`，需同步更新 `/home/archer/.local/bin/agy` 与 `/home/archer/.local/bin/antigravity-ide`（以及对应 dotfiles 副本）中的 `AGY_LLM_GATEWAY_TIER_*`。
+3. **后续替换为 DeepSeek Pro**：编辑 `/home/archer/.config/antigravity-router/config.json` 中 `deepseek-pro` 项的 `upstreamModel` 为新 Pro 模型 ID（当前为占位的 `deepseek-flash`）；保持 `modelId` 为 `deepseek-pro`，则启动包装中的 `AGY_LLM_GATEWAY_TIER_PRO` 无需修改。如同时修改 `modelId`，需同步更新 `/home/archer/.local/bin/agy` 与 `/home/archer/.local/bin/antigravity-ide`（以及对应 dotfiles 副本）中的 `AGY_LLM_GATEWAY_TIER_*`。
 4. 执行 `antigravity-mode gateway` 把新目录同步到 Antigravity 配置，然后完全重启 IDE / `agy-hub`；网关会在配置文件 mtime 变化后自动重新读取该文件。
 
 ## 6 回滚

@@ -15,7 +15,7 @@
   "models": [
     {
       "modelId": "deepseek-flash",
-      "displayName": "DeepSeek V4.1 Flash (日常主力)",
+      "displayName": "DeepSeek V4.1 Flash",
       "modelType": "MODEL_TYPE_CHAT",
       "upstream": "deepseek",
       "upstreamModel": "deepseek-flash",
@@ -26,8 +26,8 @@
       "supportsThinking": true
     },
     {
-      "modelId": "deepseek-flagship",
-      "displayName": "DeepSeek V4.1 Flash (旗舰占位)",
+      "modelId": "deepseek-pro",
+      "displayName": "DeepSeek V4.1 pro",
       "modelType": "MODEL_TYPE_CHAT",
       "upstream": "deepseek",
       "upstreamModel": "deepseek-flash",

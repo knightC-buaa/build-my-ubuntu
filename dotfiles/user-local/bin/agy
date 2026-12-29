@@ -24,11 +24,11 @@ case "$gateway_url" in
                 export AGY_LLM_GATEWAY_API_KEY
             fi
         fi
-        # 本地网关模式下将反重力的三档模型映射到路由器的两个 DeepSeek Flash 槽位：
-        # AGY_LLM_GATEWAY_TIER_FLASH_LITE / AGY_LLM_GATEWAY_TIER_FLASH -> 日常主力；AGY_LLM_GATEWAY_TIER_PRO -> 旗舰占位（后续替换为 DeepSeek Pro）。
+        # 本地网关模式下将反重力的三档模型映射到路由器的两个 DeepSeek 槽位：
+        # AGY_LLM_GATEWAY_TIER_FLASH_LITE / AGY_LLM_GATEWAY_TIER_FLASH -> 日常主力（deepseek-flash）；AGY_LLM_GATEWAY_TIER_PRO -> 旗舰槽位（deepseek-pro，upstreamModel 后续替换为 Pro）。
         export AGY_LLM_GATEWAY_TIER_FLASH_LITE="${AGY_LLM_GATEWAY_TIER_FLASH_LITE:-deepseek-flash}"
         export AGY_LLM_GATEWAY_TIER_FLASH="${AGY_LLM_GATEWAY_TIER_FLASH:-deepseek-flash}"
-        export AGY_LLM_GATEWAY_TIER_PRO="${AGY_LLM_GATEWAY_TIER_PRO:-deepseek-flagship}"
+        export AGY_LLM_GATEWAY_TIER_PRO="${AGY_LLM_GATEWAY_TIER_PRO:-deepseek-pro}"
         ;;
 esac
 unset gateway_url token_file
