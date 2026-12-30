@@ -3,6 +3,7 @@
 > **状态:已配置,关键路径全部实测(2026-10-15);真机(Android)已实际接入 —— 经 tailnet 与经局域网两条路都通。**
 > **电脑 → 手机 Termux SSH 服务端已配置并实测(LAN 2026-11-21;tailnet 2026-12-28 确认可达),见 §5。**
 > **电脑 → 手机只读文件共享(rclone + SSH 隧道,共享 `~/code`)已配置并实测(2026-12-28),见 §6。**
+> **远程值守模式(B 状态:定时唤醒 + 远程 SSH 期间保持唤醒)已实现并实测(2026-12-30),见 §9。**
 > 本文是**执行记录** —— 为什么这么选、怎么装的、
 > 只读机制到底怎么用,以及**对起草稿三处错误的更正**。
 > **装了哪些包、版本号、来源**归 [02-install-software.md](02-install-software.md) §四(SSOT);
@@ -24,6 +25,7 @@
 | 5 | 公网 IPv6 备份通道 | ❌ **主动放弃** —— 理由见 §2.3 |
 | 6 | 电脑经 SSH 连接安卓手机(拉取文件 / 远程维护) | ✅ Termux + OpenSSH `sshd`(端口 8022,LAN 与 tailnet 均可),见 §5 |
 | 7 | 手机按需只读阅读电脑 `~/code`(不占手机存储) | ✅ `rclone serve http --read-only` 仅监听 `127.0.0.1:8080` + SSH 隧道 `pcfiles`,见 §6 |
+| 8 | 远程值守(B 状态:定时唤醒 + 远程 SSH 期间保持唤醒) | ✅ systemd timer(`WakeSystem=true`)+ 窗口守护进程 + `remote-mode on/off/status`;已实测,见 §9 |
 
 ---
 
@@ -594,7 +596,149 @@ pkexec apt-get install -y rclone
 
 ---
 
-## 9 日常工作流
+## 9 远程值守模式(定时唤醒)
+
+> **状态:已实现并实测(2026-12-30)。** 源码与安装/验证脚本在 [automation/remote-mode/](automation/remote-mode/);
+> 已在实机验证 RTC 唤醒、A/B 切换、守护进程挂起循环、SSH 会话保持(§9.8)。
+> 完整白天+夜间真实周期与"SSH 会话超过 80 分钟"尚未实测,待日常使用观察。
+> 实施中发现并已修正的关键点:`systemctl suspend` 会立即返回,真正的挂起/恢复必须等 `/sys/power/suspend_stats` 计数变化(§9.6)。
+
+### 9.1 需求与边界
+
+| # | 需求 | 结论/约定 |
+|---|---|---|
+| 1 | A 状态 = 现状不变 | ✅ 设计目标:无进程、无定时器、无残留闹钟 |
+| 2 | B 状态白天每 30 分钟唤醒一次,醒 2 分钟 | 09:00–22:00,每 30 分钟;22:00 是白天最后一次 |
+| 3 | B 状态夜间每 2 小时唤醒一次,醒 2 分钟 | 22:00 之后算夜间:00:00、02:00、04:00、06:00、08:00 |
+| 4 | 远程 SSH 会话期间不睡 | 检测 tailscale + SSH 活跃连接;全部断开后宽限 2 分钟再挂起 |
+| 5 | B 状态不跨重启保存 | 暂时不需要远程重启;相关事实见 §9.2 |
+| 6 | B 状态下本地有人用电脑 | 不处理,用户自行切 A(B 下手动唤醒仍按 2 分钟窗口重新挂起) |
+
+**非目标**(本设计不做):按需 WoL / 常开小设备、路由器改造、图形桌面远程、推送通知、远程重启、Tailscale 免登录自启。
+
+**Anti-goals(出现即失败)**:A 状态下有任何定时唤醒/常驻进程;B 状态下活跃 SSH 会话被挂起;挂起后没有可用的下一次 RTC 闹钟。
+
+### 9.2 环境前提与已确认事实
+
+- 台式机(Ubuntu 26.04 GNOME Wayland),有线接 BE3600 Pro LAN;无磁盘加密;`ssh.socket` enabled(端口 22,OpenSSH);ufw 只放行 `tailscale0` 与局域网(§3.5)。
+- `/sys/power/mem_sleep` 当前为 `s2idle [deep]` —— S3 可用且已选中(S3 挂起已在 [04-ubuntu-settings.md](04-ubuntu-settings.md) §1.2 实测)。
+- **RTC 唤醒已实测**:直接写 `/sys/class/rtc/rtc0/wakealarm` 成功;systemd `WakeSystem=true` timer 能完成真实的 S3 挂起→唤醒(§9.8)。
+- **挂起是异步的**:`systemctl suspend` 在 systemd 259 上**立即返回**,真正进入 S3 还有约 10–40 秒延迟(本机 GPU 设备挂起耗时)。守护进程必须等 `/sys/power/suspend_stats/success`(或 `fail`)变化后才算恢复,不能以 `systemctl suspend` 返回为恢复信号。
+- GNOME 自动挂起:`sleep-inactive-ac-timeout = 4800`(80 分钟无本地输入 → suspend,见 [04-ubuntu-settings.md](04-ubuntu-settings.md) §1.1)。B 状态下远程连接超过 80 分钟时,必须压住 GNOME 这条自动挂起(设计见 §9.6)。
+- Tailscale 依赖 FlClash / GNOME manual 代理(§8.1)。**正常挂起/唤醒不注销用户会话**,FlClash 与 `tailscaled` 都还在,恢复后自动重连(实测挂起恢复后 `BackendState=Running`、`Online=true`);**重启**不在本设计范围。
+- **重启后 Tailscale 能否免登录自连(留档,2026-12-30 查证)**:
+  - `tailscaled.service` enabled、`ssh.socket` enabled、无磁盘加密 → 系统层面会启动;
+  - 但 `/etc/gdm3/custom.conf` 未配置 `AutomaticLogin`,重启停在 GDM 登录界面;FlClash 是 GNOME 会话自启(`~/.config/autostart/FlClash.desktop`),无人登录时不运行;
+  - 加上 §8.1 的代理依赖,目前**不能保证**重启后无需登录 Tailscale 就自动连上,该路径也未实测。
+  - 将来若要做远程重启:需先解决登录/Tailscale 自启(如配置自动登录或去掉 FlClash 代理依赖)并实测,再谈 B 跨重启保存。
+
+### 9.3 方案取舍
+
+**A. 单脚本循环 + `rtcwake -m mem`**(不选):组件少;但脚本崩溃后没人重新设定闹钟(机器可能永远不再醒),且绕过 systemd/logind 的挂起钩子与 inhibitor,难与 GNOME 配合。
+
+**B. systemd timer(`WakeSystem=true`)+ 窗口守护进程 + 开关命令**(选):
+- systemd 在 suspend 前自动把下一次 timer 触发写入 RTC,最可靠;
+- timer 在 B 期间常驻,守护进程崩了下次定时触发还能把它拉起(自愈);
+- 挂起统一走 `systemctl suspend`,保留 logind/inhibitor 语义。
+
+**会话检测方式**:用 `ss` 查本机 22 端口上的 ESTABLISHED TCP 连接(排除回环),不依赖 `loginctl` 的 `Remote` 字段 —— 方案只用 tailscale + OpenSSH,端口 22 有 established 连接就是有人在用。检测周期 2 秒。已打开的 SSH 连接(包括只是跑一条命令)都算活跃;关闭后进入 2 分钟宽限。
+
+### 9.4 组件与文件
+
+源码目录 [automation/remote-mode/](automation/remote-mode/):`remote-mode`、`remote-window.py`、`remote-window.service`、`remote-wake.timer`、`install.sh`、`verify.sh`、`test_remote_window.py`。
+
+| 组件 | 路径 | 职责 |
+|---|---|---|
+| 开关命令 | `/usr/local/sbin/remote-mode` | `on` / `off` / `status`;提权按本仓库惯例用 `pkexec`(或 `sudo`) |
+| 守护进程 | `/usr/local/lib/remote-mode/remote-window.py` | 2 分钟窗口、SSH 检测、保持/释放 GNOME inhibit、调用 `systemctl suspend` 并等 `suspend_stats`;Python 3 标准库,日志进 journald |
+| systemd service | `/etc/systemd/system/remote-window.service` | 常驻;`Restart=on-failure` |
+| systemd timer | `/etc/systemd/system/remote-wake.timer` | `WakeSystem=true`、`AccuracySec=1s`、`Persistent=false`、`Unit=remote-window.service` |
+
+**安装**:`sudo bash automation/remote-mode/install.sh`(源码复制到上面路径 + `systemctl daemon-reload`)。
+**验证**:`sudo bash automation/remote-mode/verify.sh`(会真实挂起/唤醒几次,日志写到 `tmp/remote-mode-verify.log`);单元测试 `python3 -m unittest test_remote_window.py`。
+
+**状态 A/B 的实现**:`remote-mode on` = `systemctl start remote-wake.timer remote-window.service`(**不 enable**);`remote-mode off` = 停 service、停 timer、清 pending RTC 闹钟、释放 inhibitor。因为从不 enable,重启后两个 unit 都是 inactive = A,满足“不跨重启保存”。
+
+### 9.5 时间表与 timer 配置
+
+| 时段 | 唤醒时刻 | 醒多久 |
+|---|---|---|
+| 白天 09:00–22:00 | 09:00、09:30、…、21:30、**22:00**(白天最后一次) | 2 分钟 |
+| 夜间 22:00 后–次日 09:00 前 | 00:00、02:00、04:00、06:00、08:00 | 2 分钟 |
+
+`OnCalendar`(已用 `systemd-analyze calendar` 验证):
+
+```ini
+[Timer]
+OnCalendar=*-*-* 09..21:00/30:00
+OnCalendar=*-*-* 22,00,02,04,06,08:00:00
+WakeSystem=true
+AccuracySec=1s
+Persistent=false
+Unit=remote-window.service
+```
+
+> 22:00 在第二条里,作为白天最后一次;之后夜间每 2 小时一次直到 08:00,09:00 接回白天。
+> 时区跟系统本地时区(Asia/Shanghai);RTC 由 systemd 处理,不手写 `/sys/class/rtc/rtc0/wakealarm`。
+
+### 9.6 守护进程状态机
+
+```
+进入 B(remote-mode on 或 timer 唤醒):
+  window_start = 当前时间
+  循环(每 2 秒):
+    有活跃 SSH 连接?
+      是 → 持有 GNOME suspend inhibitor;记录 last_session_seen = 当前时间
+      否 → 释放 inhibitor
+    距 window_start >= 120s
+      且当前无活跃 SSH 连接
+      且距 last_session_seen >= 120s(宽限):
+        systemctl suspend        # 立即返回;轮询 /sys/power/suspend_stats 的 success/fail 计数
+                                 # 直到计数变化(真实经历挂起→恢复,或失败)
+        恢复后 → window_start = 当前时间, 进入下一轮
+    systemctl suspend 失败 / 计数超时(默认 60s) → 记日志, 10 秒后重试
+```
+
+要点:
+- **会话检测**:`ss -Htn state established '( sport = :22 )'`,过滤掉回环地址;来源不限 tailnet/LAN —— 任何活跃 SSH 都算有人用。
+- **GNOME 80 分钟自动挂起**:`systemd-inhibit --what=idle` 在 GNOME 上不可靠(GNOME 的自动挂起由 `gnome-settings-daemon` 自己的空闲逻辑决定)。实现:检测到活跃 SSH 会话时,以 `archer` 身份启动 `gnome-session-inhibit --inhibit suspend --inhibit-only` 并持有;会话结束后释放;等宽限期过后再自己 `systemctl suspend`(避免 inhibitor 反过来拦住我们自己的挂起)。实测 08:26:33 持有、08:26:44 SSH 断开、08:26:45 释放、08:26:49 挂起(测试宽限 5s)。
+- **自愈**:service 崩了,下一次 timer 触发会重新 start 它(service 已在运行时 start 是 no-op,不会开第二个实例)。timer 仍在,不会出现“永远不醒”。
+- **B 下手动唤醒**:守护进程等 `suspend_stats` 确认恢复后开启新窗口,仍按 2 分钟/会话逻辑再挂起(本地使用请自行切 A)。
+- **off 时**:确保 service 退出、timer 停止、inhibitor 释放、pending RTC 闹钟清掉(否则切 A 后还会多醒一次)。
+
+### 9.7 开关命令
+
+| 命令 | 行为 |
+|---|---|
+| `sudo remote-mode on` | 启动 timer + service,立刻进入 B(2 分钟窗口);幂等 |
+| `sudo remote-mode off` | 停 service + timer,释放 inhibitor,清 RTC 闹钟;机器保持醒着,恢复 A 的正常行为(包括 GNOME 80 分钟自动挂起);幂等 |
+| `remote-mode status` | 显示:是否 B、下一次唤醒时间(`systemctl show remote-wake.timer -p NextElapseUSecRealtime`)、当前 RTC 闹钟、活跃 SSH 连接数 |
+
+### 9.8 验证(已实测,2026-12-30)
+
+验证脚本 `automation/remote-mode/verify.sh`(root 运行);15 个 unittest 全部通过。实测结果:
+
+| 检查 | 结果 |
+|---|---|
+| 硬件前提 | `/sys/power/mem_sleep` = `s2idle [deep]`;直接写 `/sys/class/rtc/rtc0/wakealarm` 成功(清 0 与设置目标时间均 rc=0)。注:util-linux 2.41.3 的 `rtcwake -m mem -s 20` 报“写出错”,**未采用该路径**;生产路径是 systemd `WakeSystem=true` timer |
+| A/B 切换 | `remote-mode on` → timer/service active,`NextElapseUSecRealtime=Wed 2026-12-30 09:00:00 CST`;`off` → 两者 inactive、RTC 闹钟清空、状态回到 A |
+| 定时唤醒循环 | 临时 15s 窗口 + 60s `WakeSystem` timer:08:25:37 发起挂起,08:26:25 被 timer 唤醒,`suspend_stats.success 8 → 9`,守护进程日志“已恢复,开始新的 15.0 秒窗口” |
+| SSH 会话保持 | 本机经 LAN 地址 `192.168.31.205:22` 建一条 12s SSH 连接(08:26:33–08:26:44):守护进程 08:26:33 持有 GNOME suspend inhibitor,08:26:45 释放,08:26:49 挂起(测试宽限 5s),08:27:45 被 timer 唤醒,`success 9 → 10` |
+| 清理后状态 | 模式 A、unit inactive、RTC 闹钟无、`gnome-session-inhibit --list` 无残留 |
+| 完整周期/长会话 | **尚未实测**:未跑真实一天(09:00–22:00 每 30 分钟 / 夜间每 2 小时)完整循环;未实测 SSH 会话超过 80 分钟时 GNOME 自动挂起是否被 inhibitor 拦住,待日常使用验证 |
+
+> 实测踩到的测试坑(脚本已处理):① 挂起恢复后 NetworkManager 要几秒才拉起网卡,验证脚本发 SSH 前需等网络;② `systemd-run --on-active` 的临时 timer 默认 `AccuracySec=1min`,会漂移,测试时显式设 `AccuracySec=1s`(生产 timer 本来就带 `AccuracySec=1s`);③ 读 `suspend_stats` 要等内核写完(停掉守护进程后再等 1s)。
+
+### 9.9 实现决定与已知事项
+
+- 守护进程用 Python 3 标准库;`remote-mode` 为 Python CLI;测试用标准库 `unittest`。
+- 守护进程等待 `suspend_stats` 确认恢复(§9.6),`REMOTE_MODE_WINDOW_SECONDS`/`GRACE_SECONDS`/`POLL_SECONDS`/`SUSPEND_RETRY_SECONDS`/`SUSPEND_WAIT_SECONDS` 环境变量仅用于验证脚本缩短周期,生产服务不设。
+- `gnome-session-inhibit` 按会话持有/释放;超过 80 分钟的长会话尚未专门实测。
+- 远程重启/Tailscale 免登录自启(§9.2)是后续独立需求,不在本次实现范围。
+
+---
+
+## 10 日常工作流
 
 > **电脑端 tmux 命令只有 §4.3 那 5 条。这里只讲"什么时候用哪条"。**
 > 地址:在家走局域网(电脑 `192.168.31.205`,手机 `<手机局域网 IP>` / 本次 `192.168.31.16`),外出走 tailnet(电脑 `<本机 tailnet IP>`,手机 `<手机 tailnet IP>`)。
@@ -613,9 +757,11 @@ pkexec apt-get install -y rclone
 
 **手机按需访问电脑**:Termux 输入 `rem` + Tab 补全 `remote-ctrl` 一键建立两条隧道;**4400 负责改,8080 负责审阅**——4400(`agy --hub` 工作台)用于让 Antigravity 改文档;8080 用浏览器(实测 Firefox + Markdown Viewer)只读渲染审阅,不占手机存储。也可按需单独执行 `pcfiles` 或 `agyhub`,配置见 §6。
 
+**远程值守(B 状态)**:离家前/需要它定时在线时 `sudo remote-mode on`(需 root 的 `on/off` 一律用 `sudo`;`pkexec` 在 polkit 认证可用时等价,但本机实测认证代理不可靠,不要用),回到日常 `sudo remote-mode off`;随时 `remote-mode status` 看是否 B、下次唤醒、RTC 闹钟、活跃 SSH 数。B 下远程连法不变(`ssh archer@<本机 tailnet IP>`),检测到活跃 SSH 连接期间不会挂起;本机 `.bashrc` 里的 `never-sleep`/`normal-sleep` 与它互不影响(详见 §9)。
+
 ---
 
-## 10 回滚
+## 11 回滚
 
 ```bash
 # 1. 防火墙:回到"装了但没开"的原状
@@ -653,3 +799,17 @@ rm ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
 - 停止服务:`pc-share stop`;并从 `~/.local/bin/autostart-dev-apps.sh`、`~/.archer.bashrc` 移除 `pc-share` 相关行(若不用可删除 `~/.local/bin/pc-share`)。
 - 手机端删除 Termux `~/.bashrc` 中的 `pcfiles` 别名。
 - 不再需要 `rclone`: `pkexec apt-get remove --purge rclone`。
+
+**远程值守(§9)回滚**:
+
+```bash
+sudo remote-mode off 2>/dev/null || true
+sudo systemctl stop remote-window.service remote-wake.timer
+sudo rm -f /etc/systemd/system/remote-window.service /etc/systemd/system/remote-wake.timer \
+           /usr/local/sbin/remote-mode /usr/local/lib/remote-mode/remote-window.py
+sudo rmdir /usr/local/lib/remote-mode 2>/dev/null || true
+sudo systemctl daemon-reload
+```
+
+- 源码目录 `automation/remote-mode/` 留着无害;如彻底不要再删除。
+- 回滚后 A 状态的行为完全恢复原样(原本就没有 enable 任何 unit)。

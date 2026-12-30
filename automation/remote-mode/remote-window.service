@@ -1,0 +1,11 @@
+[Unit]
+Description=Remote standby window daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/remote-mode/remote-window.py
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=10

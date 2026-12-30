@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""远程值守模式开关:on | off | status(实现见 09-remote-access.md §9)。"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TIMER = "remote-wake.timer"
+SERVICE = "remote-window.service"
+RTC_WAKEALARM = Path("/sys/class/rtc/rtc0/wakealarm")
+SS_COMMAND = ["ss", "-Htn", "state", "established", "( sport = :22 )"]
+
+
+def _run(command: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(command, capture_output=True, text=True, check=False)
+
+
+def _systemctl_is_active(unit: str) -> bool:
+    return _run(["systemctl", "is-active", "--quiet", unit]).returncode == 0
+
+
+def _next_wake() -> str:
+    result = _run(
+        ["systemctl", "show", TIMER, "-p", "NextElapseUSecRealtime", "--value"]
+    )
+    return result.stdout.strip() or "无"
+
+
+def _rtc_alarm() -> str:
+    try:
+        raw = RTC_WAKEALARM.read_text().strip()
+    except OSError as exc:
+        return f"读取失败({exc})"
+    if raw in ("", "0"):
+        return "无"
+    try:
+        epoch = int(raw)
+    except ValueError:
+        return raw
+    return f"{time.strftime('%Y-%m-%d %H:%M:%S %Z', time.localtime(epoch))} (epoch {epoch})"
+
+
+def _active_ssh_count() -> int:
+    try:
+        result = subprocess.run(SS_COMMAND, capture_output=True, text=True, check=False)
+    except OSError:
+        return 0
+    if result.returncode != 0:
+        return 0
+    count = 0
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if len(fields) < 4:
+            continue
+        host = fields[3].rsplit(":", 1)[0]
+        if host.startswith("127.") or host in ("::1", "[::1]", "[::ffff:127.0.0.1]"):
+            continue
+        count += 1
+    return count
+
+
+def _require_root(action: str) -> None:
+    if os.geteuid() != 0:
+        print(f"需要 root 权限, 请运行: sudo remote-mode {action}", file=sys.stderr)
+        raise SystemExit(1)
+
+
+def cmd_on() -> int:
+    _require_root("on")
+    result = _run(["systemctl", "start", TIMER, SERVICE])
+    if result.returncode != 0:
+        print((result.stderr or result.stdout).strip(), file=sys.stderr)
+        return result.returncode
+    print("已进入 B 状态(远程值守): timer 与窗口守护进程已启动")
+    return 0
+
+
+def cmd_off() -> int:
+    _require_root("off")
+    for unit in (SERVICE, TIMER):
+        result = _run(["systemctl", "stop", unit])
+        if result.returncode != 0 and "not loaded" not in (result.stderr or ""):
+            print(f"停止 {unit} 失败: {(result.stderr or result.stdout).strip()}", file=sys.stderr)
+    try:
+        RTC_WAKEALARM.write_text("0\n")
+    except OSError as exc:
+        print(f"清除 RTC 闹钟失败: {exc}", file=sys.stderr)
+    print("已回到 A 状态(日常): timer 与守护进程已停止, RTC 闹钟已清除")
+    return 0
+
+
+def cmd_status() -> int:
+    timer_active = _systemctl_is_active(TIMER)
+    service_active = _systemctl_is_active(SERVICE)
+    mode = "B(远程值守)" if timer_active else "A(日常)"
+    print(f"模式: {mode}")
+    print(f"{TIMER}: {'active' if timer_active else 'inactive'}")
+    print(f"{SERVICE}: {'active' if service_active else 'inactive'}")
+    print(f"下一次唤醒: {_next_wake() if timer_active else '无'}")
+    print(f"RTC 闹钟: {_rtc_alarm()}")
+    print(f"活跃 SSH 连接: {_active_ssh_count()}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="远程值守模式开关")
+    parser.add_argument("action", choices=("on", "off", "status"))
+    args = parser.parse_args(argv)
+    if args.action == "on":
+        return cmd_on()
+    if args.action == "off":
+        return cmd_off()
+    return cmd_status()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
