@@ -82,10 +82,21 @@ def cmd_on() -> int:
 
 def cmd_off() -> int:
     _require_root("off")
-    for unit in (SERVICE, TIMER):
+    # 必须先停 timer 再停 service:挂起期间漏触发的 timer 可能在 service 停止后
+    # 立刻把它重新拉起来(2026-12-30 实测过一次)。
+    errors = []
+    for unit in (TIMER, SERVICE):
         result = _run(["systemctl", "stop", unit])
         if result.returncode != 0 and "not loaded" not in (result.stderr or ""):
-            print(f"停止 {unit} 失败: {(result.stderr or result.stdout).strip()}", file=sys.stderr)
+            errors.append(f"停止 {unit} 失败: {(result.stderr or result.stdout).strip()}")
+    # 二次确认:若仍有在途触发的 start,再停一次
+    for _ in range(3):
+        if not _systemctl_is_active(TIMER) and not _systemctl_is_active(SERVICE):
+            break
+        _run(["systemctl", "stop", TIMER, SERVICE])
+        time.sleep(0.2)
+    for error in errors:
+        print(error, file=sys.stderr)
     try:
         RTC_WAKEALARM.write_text("0\n")
     except OSError as exc:

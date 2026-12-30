@@ -704,7 +704,7 @@ Unit=remote-window.service
 - **GNOME 80 分钟自动挂起**:`systemd-inhibit --what=idle` 在 GNOME 上不可靠(GNOME 的自动挂起由 `gnome-settings-daemon` 自己的空闲逻辑决定)。实现:检测到活跃 SSH 会话时,以 `archer` 身份启动 `gnome-session-inhibit --inhibit suspend --inhibit-only` 并持有;会话结束后释放;等宽限期过后再自己 `systemctl suspend`(避免 inhibitor 反过来拦住我们自己的挂起)。实测 08:26:33 持有、08:26:44 SSH 断开、08:26:45 释放、08:26:49 挂起(测试宽限 5s)。
 - **自愈**:service 崩了,下一次 timer 触发会重新 start 它(service 已在运行时 start 是 no-op,不会开第二个实例)。timer 仍在,不会出现“永远不醒”。
 - **B 下手动唤醒**:守护进程等 `suspend_stats` 确认恢复后开启新窗口,仍按 2 分钟/会话逻辑再挂起(本地使用请自行切 A)。
-- **off 时**:确保 service 退出、timer 停止、inhibitor 释放、pending RTC 闹钟清掉(否则切 A 后还会多醒一次)。
+- **off 时**:必须**先停 timer 再停 service**(实测过一次反序导致:挂起期间漏触发的 timer 在 service 停止后立刻把它重新拉起来,新守护进程没有 timer 又在 2 分钟后挂起了一次),随后做二次确认、释放 inhibitor、清 pending RTC 闹钟(否则切 A 后还会多醒一次)。
 
 ### 9.7 开关命令
 
