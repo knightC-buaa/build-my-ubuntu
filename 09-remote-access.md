@@ -26,6 +26,7 @@
 | 6 | 电脑经 SSH 连接安卓手机(拉取文件 / 远程维护) | ✅ Termux + OpenSSH `sshd`(端口 8022,LAN 与 tailnet 均可),见 §5 |
 | 7 | 手机按需只读阅读电脑 `~/code`(不占手机存储) | ✅ `rclone serve http --read-only` 仅监听 `127.0.0.1:8080` + SSH 隧道 `pcfiles`,见 §6 |
 | 8 | 远程值守(B 状态:定时唤醒 + 远程 SSH 期间保持唤醒) | ✅ systemd timer(`WakeSystem=true`)+ 窗口守护进程 + `remote-mode on/off/status`;已实测,见 §9 |
+| 9 | 手机远程桌面控制(GUI) | ✅ RustDesk 1.5.5 + 直连 IP + 仅白名单手机 Tailscale IP,见 §10.1 |
 
 ---
 
@@ -758,6 +759,12 @@ Unit=remote-window.service
 **手机按需访问电脑**:Termux 输入 `rem` + Tab 补全 `remote-ctrl` 一键建立两条隧道;**4400 负责改,8080 负责审阅**——4400(`agy --hub` 工作台)用于让 Antigravity 改文档;8080 用浏览器(实测 Firefox + Markdown Viewer)只读渲染审阅,不占手机存储。也可按需单独执行 `pcfiles` 或 `agyhub`,配置见 §6。
 
 **远程值守(B 状态)**:离家前/需要它定时在线时 `sudo remote-mode on`(需 root 的 `on/off` 一律用 `sudo`;`pkexec` 在 polkit 认证可用时等价,但本机实测认证代理不可靠,不要用),回到日常 `sudo remote-mode off`;随时 `remote-mode status` 看是否 B、下次唤醒、RTC 闹钟、活跃 SSH 数。B 下远程连法不变(`ssh archer@<本机 tailnet IP>`),检测到活跃 SSH 连接期间不会挂起;本机 `.bashrc` 里的 `never-sleep`/`normal-sleep` 与它互不影响(详见 §9)。
+
+### 10.1 RustDesk 桌面远程(备用)
+
+- **安装**:下载官方 GitHub Release `rustdesk-1.5.5-x86_64.deb`,执行 `sudo apt-get install -y ./rustdesk-1.5.5-x86_64.deb`(自动补 `libxdo3`,装后 `rustdesk.service` enabled/active)。
+- **配置**:RustDesk 设置 → 安全,勾选「允许 IP 直接访问」(TCP 21118),Wayland 下开启 DRM 捕获(否则连接会回退 X11 黑屏),IP 白名单只填手机 Tailscale IP(如 `<手机 tailnet IP>`);`ufw` 已只放行 `tailscale0`,无需额外开放局域网。
+- **使用**:手机开 Tailscale 后,在 RustDesk 输入电脑 `<本机 tailnet IP>` + 固定密码即可;出门前确保 `never-sleep` 或 `remote-mode on`。
 
 ---
 
