@@ -17,6 +17,7 @@
 | **§十一** | **补记:AI 补全的两个来源与三档切换(`use-*`)、快捷键现状** |
 | **§十二** | **补记:等宽字体与 0/O 区分(`editor.fontFamily` / `fontLigatures`)** |
 | **§十三** | **补记:Alt+Tab 切回后 webview 输入框被 VSCode 菜单抢焦点(`customMenuBarAltFocus` / `enableMenuBarMnemonics`)** |
+| **§十四** | **补记:卸载 Java 相关扩展(`redhat.java` + 6 个 `vscjava.*`)** |
 
 ---
 
@@ -110,6 +111,8 @@ machineId 是**每台机器**独有的 —— 说明云端那份扩展列表是*
 ---
 
 ## 五、扩展:33 个全部到位
+
+> 注:本节记录的是 2026-10-13 迁移当时的状态;2026-12-31 已卸载 Java 相关扩展,当前状态见 §十四。
 
 用 `code --install-extension <ID>` 逐个装,Marketplace 自动挑 Linux 构建。结果:
 
@@ -470,3 +473,26 @@ Claude Code 扩展 2.1.332、fcitx5 5.1.19。
 [microsoft/vscode#349659](https://github.com/microsoft/vscode/issues/349659)、
 [microsoft/vscode#311819](https://github.com/microsoft/vscode/issues/311819)、
 [openai/codex#27480](https://github.com/openai/codex/issues/27480)。
+
+---
+
+## 十四、补记:卸载 Java 相关扩展(2026-12-31)
+
+2026-12-31 按用户要求,VS Code 与 Antigravity 双双卸载全部 7 个 Java 相关扩展:
+
+- `redhat.java`
+- `vscjava.vscode-gradle`
+- `vscjava.vscode-java-debug`
+- `vscjava.vscode-java-dependency`
+- `vscjava.vscode-java-pack`
+- `vscjava.vscode-java-test`
+- `vscjava.vscode-maven`
+
+处置与验证:
+
+- 使用 `code --uninstall-extension` 与 `antigravity-ide --uninstall-extension` 逐个卸载;`vscjava.vscode-java-pack` 卸载时会级联移除 `vscjava.vscode-java-test`、`vscjava.vscode-maven` 等依赖扩展。
+- 卸载后 `code --list-extensions` 为 **32** 条(含 `continue.continue`;扩展清单剔除 Continue 后为 31 条),`antigravity-ide --list-extensions` 为 **25** 条,均无上述扩展。
+- 编辑器运行期间,已卸载扩展的目录暂留并被标记在 `extensions/.obsolete` 中,重启或重载窗口后自动清理。
+- 扩展清单已同步:[automation/packages/vscode-extensions.txt](automation/packages/vscode-extensions.txt)(同时补上此前遗漏的 `uctakeoff.vscode-counter`)与 `~/software/config-anti-gravity/extensions.json`;Antigravity 侧详情见 [antigravity/migration.md](antigravity/migration.md) 第 3.4.1 节。
+
+> 遗留:两份 `settings.json` 仍保留 `redhat.telemetry.enabled` 键;对应扩展已卸载,该键当前无扩展读取。

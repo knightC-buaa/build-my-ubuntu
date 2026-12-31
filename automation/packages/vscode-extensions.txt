@@ -28,12 +28,6 @@ ms-vscode.hexeditor
 ms-vscode.makefile-tools
 ms-vscode.powershell
 ms-vscode.remote-explorer
-redhat.java
-vscjava.vscode-gradle
-vscjava.vscode-java-debug
-vscjava.vscode-java-dependency
-vscjava.vscode-java-pack
-vscjava.vscode-java-test
-vscjava.vscode-maven
+uctakeoff.vscode-counter
 xaver.clang-format
 yzane.markdown-pdf
