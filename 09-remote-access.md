@@ -3,7 +3,7 @@
 > **状态:已配置,关键路径全部实测(2026-10-15);真机(Android)已实际接入 —— 经 tailnet 与经局域网两条路都通。**
 > **电脑 → 手机 Termux SSH 服务端已配置并实测(LAN 2026-11-21;tailnet 2026-12-28 确认可达),见 §5。**
 > **电脑 → 手机只读文件共享(rclone + SSH 隧道,共享 `~/code`)已配置并实测(2026-12-28),见 §6。**
-> **远程值守模式(B 状态:定时唤醒 + 远程 SSH 期间保持唤醒)已实现并实测(2026-12-30),见 §9;2027-01-02 修复 timer 首次触发后卡死不再排期的问题(改为 oneshot 中转服务触发,待重新安装并实测)。**
+> **远程值守模式(B 状态:定时唤醒 + 远程 SSH 期间保持唤醒)已实现并实测(2026-12-30),见 §9;2027-01-02 修复 timer 首次触发后卡死不再排期的问题(改为 oneshot 中转服务触发,已重新安装并通过 verify.sh)。**
 > 本文是**执行记录** —— 为什么这么选、怎么装的、
 > 只读机制到底怎么用,以及**对起草稿三处错误的更正**。
 > **装了哪些包、版本号、来源**归 [02-install-software.md](02-install-software.md) §四(SSOT);
@@ -716,7 +716,7 @@ Unit=remote-wake.service
 | `sudo remote-mode off` | 按 timer → `remote-wake.service` → `remote-window.service` 顺序停 unit,释放 inhibitor,清 RTC 闹钟;机器保持醒着,恢复 A 的正常行为(包括 GNOME 80 分钟自动挂起);幂等 |
 | `remote-mode status` | 显示:是否 B、下一次唤醒时间(`systemctl show remote-wake.timer -p NextElapseUSecRealtime`)、当前 RTC 闹钟、活跃 SSH 连接数 |
 
-### 9.8 验证(2026-12-30 已实测;2027-01-02 修复后待重新实测)
+### 9.8 验证(2026-12-30 已实测;2027-01-02 修复后重新实测通过)
 
 验证脚本 `automation/remote-mode/verify.sh`(root 运行);单元测试 `python3 -m unittest`(2027-01-02 起 20 个,含 timer 拓扑与 `remote-mode off` 顺序)。2026-12-30 实测结果:
 
@@ -728,8 +728,9 @@ Unit=remote-wake.service
 | SSH 会话保持 | 本机经 LAN 地址 `192.168.31.205:22` 建一条 12s SSH 连接(08:26:33–08:26:44):守护进程 08:26:33 持有 GNOME suspend inhibitor,08:26:45 释放,08:26:49 挂起(测试宽限 5s),08:27:45 被 timer 唤醒,`success 9 → 10` |
 | 清理后状态 | 模式 A、unit inactive、RTC 闹钟无、`gnome-session-inhibit --list` 无残留 |
 | 完整周期/长会话 | **尚未实测**:未跑真实一天(09:00–22:00 每 30 分钟 / 夜间每 2 小时)完整循环;未实测 SSH 会话超过 80 分钟时 GNOME 自动挂起是否被 inhibitor 拦住,待日常使用验证 |
+| 生产拓扑连续两轮唤醒(2027-01-02 修复后新增) | 03:14:22–03:16:06:`timer -> oneshot 中转 -> 已 active 常驻守护进程`,timer 每 10 秒触发一次,中转服务每次 `Deactivated/Finished` 后 timer 继续排期;守护进程经历挂起→恢复→挂起→恢复,`suspend_stats.success 24 → 26`,结束时 `SubState=waiting`、`NextElapse=03:16:10`;`verify.sh` 第 5 节 PASS |
 
-> 2027-01-02 修复:2026-12-31 实测发现 timer 直接触发常驻 `remote-window.service` 时,首次触发后 timer 卡在 running(`NextElapse=infinity`)不再排期,导致 17:01 挂起后睡了 33 小时。已改为 `remote-wake.timer` 触发 oneshot `remote-wake.service`;`verify.sh` 新增第 5 节「生产拓扑连续两轮定时唤醒」用例。**修复后尚未在真机重新安装并运行 verify.sh**,下表中「定时唤醒循环」为 2026-12-30 旧拓扑结果。
+> 2027-01-02 修复与复测:2026-12-31 实测发现 timer 直接触发常驻 `remote-window.service` 时,首次触发后 timer 卡在 running(`NextElapse=infinity`)不再排期,导致 17:01 挂起后睡了 33 小时。已改为 `remote-wake.timer` 触发 oneshot `remote-wake.service`;`verify.sh` 新增第 5 节「生产拓扑连续两轮定时唤醒」用例。2027-01-02 03:11 重新 `install.sh`、03:11–03:16 运行 `verify.sh`,5 节全部 PASS(完整日志见 `tmp/remote-mode-verify.log`)。
 
 > 实测踩到的测试坑(脚本已处理):① 挂起恢复后 NetworkManager 要几秒才拉起网卡,验证脚本发 SSH 前需等网络;② `systemd-run --on-active` 的临时 timer 默认 `AccuracySec=1min`,会漂移,测试时显式设 `AccuracySec=1s`(生产 timer 本来就带 `AccuracySec=1s`);③ 读 `suspend_stats` 要等内核写完(停掉守护进程后再等 1s)。
 
