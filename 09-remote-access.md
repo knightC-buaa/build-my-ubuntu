@@ -3,7 +3,7 @@
 > **状态:已配置,关键路径全部实测(2026-10-15);真机(Android)已实际接入 —— 经 tailnet 与经局域网两条路都通。**
 > **电脑 → 手机 Termux SSH 服务端已配置并实测(LAN 2026-11-21;tailnet 2026-12-28 确认可达),见 §5。**
 > **电脑 → 手机只读文件共享(rclone + SSH 隧道,共享 `~/code`)已配置并实测(2026-12-28),见 §6。**
-> **远程值守模式(B 状态:定时唤醒 + 远程 SSH 期间保持唤醒)已实现并实测(2026-12-30),见 §9。**
+> **远程值守模式(B 状态:定时唤醒 + 远程 SSH 期间保持唤醒)已实现并实测(2026-12-30),见 §9;2027-01-02 修复 timer 首次触发后卡死不再排期的问题(改为 oneshot 中转服务触发,待重新安装并实测)。**
 > 本文是**执行记录** —— 为什么这么选、怎么装的、
 > 只读机制到底怎么用,以及**对起草稿三处错误的更正**。
 > **装了哪些包、版本号、来源**归 [02-install-software.md](02-install-software.md) §四(SSOT);
@@ -638,27 +638,28 @@ pkexec apt-get install -y rclone
 **A. 单脚本循环 + `rtcwake -m mem`**(不选):组件少;但脚本崩溃后没人重新设定闹钟(机器可能永远不再醒),且绕过 systemd/logind 的挂起钩子与 inhibitor,难与 GNOME 配合。
 
 **B. systemd timer(`WakeSystem=true`)+ 窗口守护进程 + 开关命令**(选):
-- systemd 在 suspend 前自动把下一次 timer 触发写入 RTC,最可靠;
-- timer 在 B 期间常驻,守护进程崩了下次定时触发还能把它拉起(自愈);
+- timer 的 `WakeSystem=true` 用 `CLOCK_REALTIME_ALARM` 事件源,内核 alarmtimer 把到期时间写入 RTC,挂起中也能定时唤醒;
+- timer 触发一个 `Type=oneshot` 中转服务 `remote-wake.service`,它启动常驻守护进程后立即退出,这样 timer 每次触发后都能回到 waiting 重新设下一次 RTC 闹钟;同时守护进程崩了下次定时触发还能把它拉起(自愈);
 - 挂起统一走 `systemctl suspend`,保留 logind/inhibitor 语义。
 
 **会话检测方式**:用 `ss` 查本机 22 端口上的 ESTABLISHED TCP 连接(排除回环),不依赖 `loginctl` 的 `Remote` 字段 —— 方案只用 tailscale + OpenSSH,端口 22 有 established 连接就是有人在用。检测周期 2 秒。已打开的 SSH 连接(包括只是跑一条命令)都算活跃;关闭后进入 2 分钟宽限。
 
 ### 9.4 组件与文件
 
-源码目录 [automation/remote-mode/](automation/remote-mode/):`remote-mode`、`remote-window.py`、`remote-window.service`、`remote-wake.timer`、`install.sh`、`verify.sh`、`test_remote_window.py`。
+源码目录 [automation/remote-mode/](automation/remote-mode/):`remote-mode`、`remote-window.py`、`remote-window.service`、`remote-wake.service`、`remote-wake.timer`、`install.sh`、`verify.sh`、`test_remote_window.py`、`test_remote_mode.py`。
 
 | 组件 | 路径 | 职责 |
 |---|---|---|
 | 开关命令 | `/usr/local/sbin/remote-mode` | `on` / `off` / `status`;提权按本仓库惯例用 `pkexec`(或 `sudo`) |
 | 守护进程 | `/usr/local/lib/remote-mode/remote-window.py` | 2 分钟窗口、SSH 检测、保持/释放 GNOME inhibit、调用 `systemctl suspend` 并等 `suspend_stats`;Python 3 标准库,日志进 journald |
-| systemd service | `/etc/systemd/system/remote-window.service` | 常驻;`Restart=on-failure` |
-| systemd timer | `/etc/systemd/system/remote-wake.timer` | `WakeSystem=true`、`AccuracySec=1s`、`Persistent=false`、`Unit=remote-window.service` |
+| systemd service | `/etc/systemd/system/remote-window.service` | 常驻窗口守护进程;`Restart=on-failure` |
+| systemd service(触发中转) | `/etc/systemd/system/remote-wake.service` | `Type=oneshot`:执行 `systemctl start remote-window.service` 后立即退出,使 timer 能回到 waiting 并重新排期 |
+| systemd timer | `/etc/systemd/system/remote-wake.timer` | `WakeSystem=true`、`AccuracySec=1s`、`Persistent=false`、`Unit=remote-wake.service` |
 
 **安装**:`sudo bash automation/remote-mode/install.sh`(源码复制到上面路径 + `systemctl daemon-reload`)。
-**验证**:`sudo bash automation/remote-mode/verify.sh`(会真实挂起/唤醒几次,日志写到 `tmp/remote-mode-verify.log`);单元测试 `python3 -m unittest test_remote_window.py`。
+**验证**:`sudo bash automation/remote-mode/verify.sh`(会真实挂起/唤醒几次,日志写到 `tmp/remote-mode-verify.log`);单元测试在 `automation/remote-mode/` 下运行 `python3 -m unittest`。
 
-**状态 A/B 的实现**:`remote-mode on` = `systemctl start remote-wake.timer remote-window.service`(**不 enable**);`remote-mode off` = 停 service、停 timer、清 pending RTC 闹钟、释放 inhibitor。因为从不 enable,重启后两个 unit 都是 inactive = A,满足“不跨重启保存”。
+**状态 A/B 的实现**:`remote-mode on` = `systemctl start remote-wake.timer remote-window.service`(**不 enable**);`remote-mode off` = 按 timer → `remote-wake.service` → `remote-window.service` 的顺序停 service、清 pending RTC 闹钟、释放 inhibitor。因为从不 enable,重启后这些 unit 都是 inactive = A,满足“不跨重启保存”。
 
 ### 9.5 时间表与 timer 配置
 
@@ -676,7 +677,7 @@ OnCalendar=*-*-* 22,00,02,04,06,08:00:00
 WakeSystem=true
 AccuracySec=1s
 Persistent=false
-Unit=remote-window.service
+Unit=remote-wake.service
 ```
 
 > 22:00 在第二条里,作为白天最后一次;之后夜间每 2 小时一次直到 08:00,09:00 接回白天。
@@ -703,21 +704,21 @@ Unit=remote-window.service
 要点:
 - **会话检测**:`ss -Htn state established '( sport = :22 )'`,过滤掉回环地址;来源不限 tailnet/LAN —— 任何活跃 SSH 都算有人用。
 - **GNOME 80 分钟自动挂起**:`systemd-inhibit --what=idle` 在 GNOME 上不可靠(GNOME 的自动挂起由 `gnome-settings-daemon` 自己的空闲逻辑决定)。实现:检测到活跃 SSH 会话时,以 `archer` 身份启动 `gnome-session-inhibit --inhibit suspend --inhibit-only` 并持有;会话结束后释放;等宽限期过后再自己 `systemctl suspend`(避免 inhibitor 反过来拦住我们自己的挂起)。实测 08:26:33 持有、08:26:44 SSH 断开、08:26:45 释放、08:26:49 挂起(测试宽限 5s)。
-- **自愈**:service 崩了,下一次 timer 触发会重新 start 它(service 已在运行时 start 是 no-op,不会开第二个实例)。timer 仍在,不会出现“永远不醒”。
+- **自愈**:timer 触发 `remote-wake.service`(oneshot),它执行 `systemctl start remote-window.service` 后立即退出;守护进程崩了会被重新拉起(service 已在运行时 start 是 no-op,不会开第二个实例),且 timer 因触发目标已 inactive 会重新排期,不会出现“永远不醒”。**注意 timer 不能直接 `Unit=remote-window.service`**:systemd timer 触发后要等目标单元变 inactive 才重新排期,RTC 闹钟在进入 running 时已被取消,触发已 active 的常驻服务会让 timer 永久卡在 running(2026-12-31 实测过一次,睡 33 小时)。
 - **B 下手动唤醒**:守护进程等 `suspend_stats` 确认恢复后开启新窗口,仍按 2 分钟/会话逻辑再挂起(本地使用请自行切 A)。
-- **off 时**:必须**先停 timer 再停 service**(实测过一次反序导致:挂起期间漏触发的 timer 在 service 停止后立刻把它重新拉起来,新守护进程没有 timer 又在 2 分钟后挂起了一次),随后做二次确认、释放 inhibitor、清 pending RTC 闹钟(否则切 A 后还会多醒一次)。
+- **off 时**:必须按 **timer → `remote-wake.service` → `remote-window.service`** 的顺序停(实测过一次反序导致:挂起期间漏触发的 timer 在 service 停止后立刻把它重新拉起来,新守护进程没有 timer 又在 2 分钟后挂起了一次),随后做二次确认、释放 inhibitor、清 pending RTC 闹钟(否则切 A 后还会多醒一次)。
 
 ### 9.7 开关命令
 
 | 命令 | 行为 |
 |---|---|
 | `sudo remote-mode on` | 启动 timer + service,立刻进入 B(2 分钟窗口);幂等 |
-| `sudo remote-mode off` | 停 service + timer,释放 inhibitor,清 RTC 闹钟;机器保持醒着,恢复 A 的正常行为(包括 GNOME 80 分钟自动挂起);幂等 |
+| `sudo remote-mode off` | 按 timer → `remote-wake.service` → `remote-window.service` 顺序停 unit,释放 inhibitor,清 RTC 闹钟;机器保持醒着,恢复 A 的正常行为(包括 GNOME 80 分钟自动挂起);幂等 |
 | `remote-mode status` | 显示:是否 B、下一次唤醒时间(`systemctl show remote-wake.timer -p NextElapseUSecRealtime`)、当前 RTC 闹钟、活跃 SSH 连接数 |
 
-### 9.8 验证(已实测,2026-12-30)
+### 9.8 验证(2026-12-30 已实测;2027-01-02 修复后待重新实测)
 
-验证脚本 `automation/remote-mode/verify.sh`(root 运行);15 个 unittest 全部通过。实测结果:
+验证脚本 `automation/remote-mode/verify.sh`(root 运行);单元测试 `python3 -m unittest`(2027-01-02 起 20 个,含 timer 拓扑与 `remote-mode off` 顺序)。2026-12-30 实测结果:
 
 | 检查 | 结果 |
 |---|---|
@@ -728,11 +729,14 @@ Unit=remote-window.service
 | 清理后状态 | 模式 A、unit inactive、RTC 闹钟无、`gnome-session-inhibit --list` 无残留 |
 | 完整周期/长会话 | **尚未实测**:未跑真实一天(09:00–22:00 每 30 分钟 / 夜间每 2 小时)完整循环;未实测 SSH 会话超过 80 分钟时 GNOME 自动挂起是否被 inhibitor 拦住,待日常使用验证 |
 
+> 2027-01-02 修复:2026-12-31 实测发现 timer 直接触发常驻 `remote-window.service` 时,首次触发后 timer 卡在 running(`NextElapse=infinity`)不再排期,导致 17:01 挂起后睡了 33 小时。已改为 `remote-wake.timer` 触发 oneshot `remote-wake.service`;`verify.sh` 新增第 5 节「生产拓扑连续两轮定时唤醒」用例。**修复后尚未在真机重新安装并运行 verify.sh**,下表中「定时唤醒循环」为 2026-12-30 旧拓扑结果。
+
 > 实测踩到的测试坑(脚本已处理):① 挂起恢复后 NetworkManager 要几秒才拉起网卡,验证脚本发 SSH 前需等网络;② `systemd-run --on-active` 的临时 timer 默认 `AccuracySec=1min`,会漂移,测试时显式设 `AccuracySec=1s`(生产 timer 本来就带 `AccuracySec=1s`);③ 读 `suspend_stats` 要等内核写完(停掉守护进程后再等 1s)。
 
 ### 9.9 实现决定与已知事项
 
 - 守护进程用 Python 3 标准库;`remote-mode` 为 Python CLI;测试用标准库 `unittest`。
+- timer 必须触发一次性单元:systemd timer 在触发目标后进入 `running` 并取消 RTC 闹钟,只有目标单元变为 inactive 才重新排期;因此用 `Type=oneshot` 的 `remote-wake.service` 作中转,不能把 `Unit=` 直接指向常驻的 `remote-window.service`(2026-12-31 事故,详见 `tmp/auto-wake-fail/analysis.md`)。
 - 守护进程等待 `suspend_stats` 确认恢复(§9.6),`REMOTE_MODE_WINDOW_SECONDS`/`GRACE_SECONDS`/`POLL_SECONDS`/`SUSPEND_RETRY_SECONDS`/`SUSPEND_WAIT_SECONDS` 环境变量仅用于验证脚本缩短周期,生产服务不设。
 - `gnome-session-inhibit` 按会话持有/释放;超过 80 分钟的长会话尚未专门实测。
 - 远程重启/Tailscale 免登录自启(§9.2)是后续独立需求,不在本次实现范围。
@@ -811,8 +815,9 @@ rm ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub
 
 ```bash
 sudo remote-mode off 2>/dev/null || true
-sudo systemctl stop remote-window.service remote-wake.timer
-sudo rm -f /etc/systemd/system/remote-window.service /etc/systemd/system/remote-wake.timer \
+sudo systemctl stop remote-window.service remote-wake.service remote-wake.timer
+sudo rm -f /etc/systemd/system/remote-window.service /etc/systemd/system/remote-wake.service \
+           /etc/systemd/system/remote-wake.timer \
            /usr/local/sbin/remote-mode /usr/local/lib/remote-mode/remote-window.py
 sudo rmdir /usr/local/lib/remote-mode 2>/dev/null || true
 sudo systemctl daemon-reload

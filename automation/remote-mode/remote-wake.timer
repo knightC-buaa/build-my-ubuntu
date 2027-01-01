@@ -7,7 +7,7 @@ OnCalendar=*-*-* 22,00,02,04,06,08:00:00
 WakeSystem=true
 AccuracySec=1s
 Persistent=false
-Unit=remote-window.service
+Unit=remote-wake.service
 
 [Install]
 WantedBy=timers.target

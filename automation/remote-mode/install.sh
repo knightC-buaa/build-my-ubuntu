@@ -13,6 +13,7 @@ install -d -m 0755 /usr/local/lib/remote-mode
 install -m 0644 "$SRC/remote-window.py" /usr/local/lib/remote-mode/remote-window.py
 install -m 0755 "$SRC/remote-mode" /usr/local/sbin/remote-mode
 install -m 0644 "$SRC/remote-window.service" /etc/systemd/system/remote-window.service
+install -m 0644 "$SRC/remote-wake.service" /etc/systemd/system/remote-wake.service
 install -m 0644 "$SRC/remote-wake.timer" /etc/systemd/system/remote-wake.timer
 systemctl daemon-reload
 
